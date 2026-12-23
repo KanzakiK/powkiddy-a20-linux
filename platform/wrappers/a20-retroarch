@@ -1,0 +1,49 @@
+#!/bin/sh
+CORE_CFG=/etc/a20-retroarch-sw-gl.cfg
+case " $* " in
+    *"/mupen64plus_next_libretro.so"*|*"/flycast_libretro.so"*|*"/ppsspp_libretro.so"*)
+        CORE_CFG=/etc/a20-retroarch-hw-gl.cfg
+        ;;
+esac
+
+runtime_dir=${XDG_RUNTIME_DIR:-/run/user/1000}
+if [ -S "$runtime_dir/pulse/native" ] ||
+   [ -S "$runtime_dir/pipewire-0" ]; then
+    AUDIO_CFG=/etc/a20-retroarch-audio-pipewire.cfg
+    if [ -z "${SDL_AUDIODRIVER:-}" ]; then
+        SDL_AUDIODRIVER=pulseaudio
+        export SDL_AUDIODRIVER
+    fi
+elif [ -r /run/a20/state/audio.json ] &&
+     grep -q '"target_pcm":"a20_analog"' /run/a20/state/audio.json; then
+    AUDIO_CFG=/etc/a20-retroarch-audio-analog.cfg
+else
+    AUDIO_CFG=/etc/a20-retroarch-audio-hdmi.cfg
+fi
+
+APPEND="/etc/a20-retroarch.cfg|$CORE_CFG|$AUDIO_CFG"
+if [ -n "${A20_RETROARCH_EXTRA_CONFIG:-}" ]; then
+    APPEND="$APPEND|$A20_RETROARCH_EXTRA_CONFIG"
+fi
+
+# RetroArch keeps one append-config path; multiple --appendconfig options
+# overwrite each other. Fold any caller --appendconfig=... into the same
+# pipe-separated list instead of silently dropping earlier files.
+orig_count=$#
+arg_index=0
+while [ "$arg_index" -lt "$orig_count" ]; do
+    arg=$1
+    shift
+    arg_index=$((arg_index + 1))
+    case "$arg" in
+        --appendconfig=*)
+            APPEND="$APPEND|${arg#--appendconfig=}"
+            ;;
+        *)
+            set -- "$@" "$arg"
+            ;;
+    esac
+done
+
+exec /opt/a20/retroarch-gles3/bin/retroarch \
+    --appendconfig="$APPEND" "$@"

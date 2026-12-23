@@ -1,0 +1,14 @@
+#!/bin/sh
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/1000}"
+export SDL_VIDEODRIVER=wayland
+
+if [ -S "$XDG_RUNTIME_DIR/pulse/native" ] ||
+   [ -S "$XDG_RUNTIME_DIR/pipewire-0" ]; then
+    export SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-pulseaudio}"
+fi
+
+exec /opt/a20/emulation/standalone/ppsspp/PPSSPPSDL \
+    --fullscreen \
+    --pause-menu-exit \
+    --graphics=opengl \
+    "$@"

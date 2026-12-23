@@ -1,0 +1,8 @@
+#!/bin/sh
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/1000}"
+export SDL_VIDEODRIVER=wayland
+export FLYCAST_BIOS_PATH="${FLYCAST_BIOS_PATH:-/home/lordos/.config/retroarch/system/dc:/roms/games/bios/dc}"
+
+exec /opt/a20/emulation/standalone/flycast/flycast \
+    -config window:fullscreen=yes \
+    "$@"

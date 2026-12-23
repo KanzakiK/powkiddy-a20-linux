@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Send one fixed reboot/poweroff request to a20-stated as the lordos user."""
+
+import socket
+import sys
+
+SOCKET_PATH = "/run/a20/ui.sock"
+
+
+def main(argv):
+    if len(argv) != 2 or argv[1] not in ("reboot", "poweroff"):
+        print("usage: a20-system-action reboot|poweroff", file=sys.stderr)
+        return 2
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+            client.settimeout(5.0)
+            client.connect(SOCKET_PATH)
+            client.sendall(f"SYSTEM {argv[1]}\n".encode("ascii"))
+            response = client.recv(512).decode("ascii", "replace").strip()
+    except OSError as exc:
+        print(f"a20-stated unavailable: {exc}", file=sys.stderr)
+        return 1
+    if response != "OK":
+        print(response or "request failed", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

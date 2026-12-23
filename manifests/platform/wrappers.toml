@@ -1,0 +1,10 @@
+id = "a20-wrappers"
+source_dir = "platform/wrappers"
+files = [
+  { name = "a20-es-de", install = "/usr/local/bin/a20-es-de", sha256 = "a57619f70b385c1868c274b14c2d4c3774aacd327d5f40dfc4ac4b305304fde2" },
+  { name = "a20-flycast", install = "/usr/local/bin/a20-flycast", sha256 = "e0bfa0ece708ce8d95c65fc58d141c47fc579ad1b2e3bdf36e8662f7ee784b41" },
+  { name = "a20-ppsspp", install = "/usr/local/bin/a20-ppsspp", sha256 = "56924c06d30b9ad6791c30d67262612776d17aca556bf2609608bc90f601b551" },
+  { name = "a20-retroarch", install = "/usr/local/bin/a20-retroarch", sha256 = "0530d6f71bfc831f51bfb8cb396e983adc9f7bf8c07d56da220719ed08e2ebcd" },
+  { name = "a20-frontend-switch", install = "/usr/local/bin/a20-frontend-switch", sha256 = "2df3f44a465311399358a4775821870304536281f329f800685322e30bb04142" },
+  { name = "a20-system-action", install = "/usr/local/bin/a20-system-action", sha256 = "e960ca2f080bcce96e91771a749db3f7c8d85a1155b27947d3fe5eda0cd56ef1" },
+]

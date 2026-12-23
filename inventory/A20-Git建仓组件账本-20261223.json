@@ -249,13 +249,13 @@
       "power_overlay_path": "platform/power-overlay",
       "power_overlay_verified_rebuild_sha256": "4ac00cbefdfc0f256e7d9d94efaf4913a45502e29c885eb71d7b2dcd1c8bae24",
       "unresolved": [
-        "board-only wrapper sources",
-        "rootfs overlay extraction"
+        "remaining diagnostics and application-layer files"
       ],
       "input_repository_path": "platform/input",
       "rootfs_overlay_path": "platform/rootfs-overlay",
       "services_path": "platform/services",
       "scripts_path": "platform/scripts",
+      "wrappers_path": "platform/wrappers",
       "status": "B",
       "git_action": "platform/"
     },

@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+import socket
+import sys
+
+SOCKET_PATH = "/run/a20/ui.sock"
+VALID = ("es", "lordos")
+
+
+def main(argv):
+    if len(argv) != 2 or argv[1] not in VALID:
+        print("usage: a20-frontend-switch es|lordos", file=sys.stderr)
+        return 2
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        client.settimeout(45.0)
+        client.connect(SOCKET_PATH)
+        client.sendall(f"SWITCH {argv[1]}\n".encode("ascii"))
+        data = client.recv(256).decode("ascii", "replace").strip()
+    except OSError as exc:
+        print(f"a20-stated unavailable: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        client.close()
+    if data.startswith("OK"):
+        return 0
+    print(data or "request failed", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
