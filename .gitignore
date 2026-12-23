@@ -33,6 +33,12 @@
 *.apk
 *.so
 *.ko
+*.o
+*.mod
+*.mod.c
+*.cmd
+modules.order
+Module.symvers
 
 # Local and machine-specific files.
 .env

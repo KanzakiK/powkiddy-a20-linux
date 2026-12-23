@@ -1,0 +1,11 @@
+id = "a20-axp209-psy"
+type = "out-of-tree-kernel-module"
+source_dir = "platform/kernel-modules/a20-axp209-psy"
+target_kernel = "6.18.66-ophub"
+license = "GPL-2.0-only"
+build_env = ["KBUILD_MODPOST_WARN=1"]
+install_path = "/lib/modules/6.18.66-ophub/updates/a20-axp209-psy.ko"
+runtime_sha256 = "c4a831654ef116e9ca7197085aead10ad5ba0cd4f155afe1cf9a0c22253c82ed"
+verified_rebuild_sha256 = "9382e94feb0a86b5967a169e81ba84416c0d65652cb6d5a0425b742a307a6e22"
+verified_rebuild_toolchain = "aarch64-linux-gnu-gcc 15.2.0"
+verified_vermagic = "6.18.66-ophub SMP preempt mod_unload aarch64"

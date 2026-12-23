@@ -123,15 +123,20 @@
     {
       "id": "a20-axp209-psy",
       "kind": "first_party_kernel_module",
-      "authority": "dtb-work/a20-axp209-psy.c",
+      "authority": "platform/kernel-modules/a20-axp209-psy/a20-axp209-psy.c",
+      "origin": "dtb-work/a20-axp209-psy.c",
       "delta": {
         "source_sha256": "3fa37958286704cae25647f433de6bcfc3f7157ede39e49149c25988292fe462"
       },
       "runtime": {
         "path": "/lib/modules/6.18.66-ophub/updates/a20-axp209-psy.ko",
-        "sha256": "c4a831654ef116e9ca7197085aead10ad5ba0cd4f155afe1cf9a0c22253c82ed"
+        "sha256": "c4a831654ef116e9ca7197085aead10ad5ba0cd4f155afe1cf9a0c22253c82ed",
+        "verified_rebuild_sha256": "9382e94feb0a86b5967a169e81ba84416c0d65652cb6d5a0425b742a307a6e22",
+        "verified_vermagic": "6.18.66-ophub SMP preempt mod_unload aarch64"
       },
-      "status": "B",
+      "in_repository": true,
+      "repository_path": "platform/kernel-modules/a20-axp209-psy",
+      "status": "A",
       "git_action": "platform/kernel-modules"
     },
     {
