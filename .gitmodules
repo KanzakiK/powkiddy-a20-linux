@@ -33,3 +33,8 @@
 	path = components/flycast
 	url = https://github.com/flyinghead/flycast.git
 	shallow = true
+
+[submodule "components/mupen64plus-next"]
+	path = components/mupen64plus-next
+	url = https://github.com/libretro/mupen64plus-libretro-nx.git
+	shallow = true

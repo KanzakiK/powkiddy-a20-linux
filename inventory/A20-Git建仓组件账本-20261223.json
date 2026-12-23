@@ -417,6 +417,9 @@
         "sha256": "91361f1e208856b08d0a3d3098fc076ca0b9a2892888cf9b8eec3ee170600b80",
         "matches_board_source_binary": true
       },
+      "in_repository": true,
+      "repository_path": "components/mupen64plus-next",
+      "patch_path": "patches/mupen64plus-next/0001-a20-mupen64plus-next.patch",
       "status": "B",
       "git_action": "upstream submodule plus patch and build recipe"
     },
