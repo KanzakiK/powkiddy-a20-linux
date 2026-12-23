@@ -48,3 +48,19 @@
 	path = components/ppsspp
 	url = https://github.com/hrydgard/ppsspp.git
 	shallow = true
+[submodule "components/fbneo"]
+	path = components/fbneo
+	url = https://github.com/libretro/FBNeo.git
+	shallow = true
+[submodule "components/beetle-pce-fast"]
+	path = components/beetle-pce-fast
+	url = https://github.com/libretro/beetle-pce-fast-libretro.git
+	shallow = true
+[submodule "components/parallel-n64"]
+	path = components/parallel-n64
+	url = https://github.com/libretro/parallel-n64.git
+	shallow = true
+[submodule "components/pcsx-rearmed"]
+	path = components/pcsx-rearmed
+	url = https://github.com/libretro/pcsx_rearmed.git
+	shallow = true

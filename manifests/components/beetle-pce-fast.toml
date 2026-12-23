@@ -1,0 +1,12 @@
+id = "beetle-pce-fast"
+repository = "https://github.com/libretro/beetle-pce-fast-libretro.git"
+checkout = "components/beetle-pce-fast"
+base = "2e08e70fdb558ad865b738d48ffab5b03c4716e7"
+license = "GPL-2.0"
+source_dirty = false
+build_system = "make"
+build_commands = ["make -j$(nproc) platform=unix"]
+runtime_artifact = "/opt/a20/emulation/cores/mednafen_pce_fast_libretro.so"
+runtime_sha256 = "8d627d8ccbb629cd346489c185e10a6e82834885ec26a24c27a9623bb5a81c27"
+library_version = "v1.31.0.0"
+source_provenance = "Recovered from the core version string; board binary was built with Ubuntu GCC 12.4."

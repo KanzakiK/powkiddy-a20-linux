@@ -1,0 +1,14 @@
+id = "fbneo"
+repository = "https://github.com/libretro/FBNeo.git"
+checkout = "components/fbneo"
+base = "5c1e822e6e4436ac90d1fcd3848b783561b90393"
+license = "FBNeo license (non-commercial redistribution terms; review before public release)"
+source_dirty = false
+build_system = "make"
+build_commands = [
+  "make -C src/burner/libretro -j$(nproc) GIT_VERSION=5c1e822 GIT_DATE=261218",
+]
+runtime_artifact = "/opt/a20/emulation/cores/fbneo_libretro.so"
+runtime_sha256 = "70455e0a870917d0b07411aba7e6c7d5b589d96b73f79f55721768afedfc80ec"
+library_version = "v1.0.0.03 261218 GIT5c1e822"
+source_provenance = "Recovered from the core's embedded version/date string; board binary was built with Ubuntu GCC 12.4."

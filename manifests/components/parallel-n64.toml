@@ -1,0 +1,12 @@
+id = "parallel-n64"
+repository = "https://github.com/libretro/parallel-n64.git"
+checkout = "components/parallel-n64"
+base = "df52ac47ba39cc9708ce493cd046950d8a51c886"
+license = "GPL-2.0"
+source_dirty = false
+build_system = "make"
+build_commands = ["make -j$(nproc) platform=unix"]
+runtime_artifact = "/opt/a20/emulation/cores/parallel_n64_libretro.so"
+runtime_sha256 = "1c95f5fa4f3f1804abf8d295ff3f96380dae873192e3a88948f73a084ddab199"
+library_version = "1.0 df52ac4"
+source_provenance = "Recovered from the core's embedded version string; board binary was built with Ubuntu GCC 12.4."

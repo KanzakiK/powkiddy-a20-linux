@@ -1,0 +1,12 @@
+id = "pcsx-rearmed"
+repository = "https://github.com/libretro/pcsx_rearmed.git"
+checkout = "components/pcsx-rearmed"
+base = "e18c57469424764a191275868fa292da5899cb42"
+license = "GPL-2.0"
+source_dirty = false
+build_system = "make"
+build_commands = ["make -j$(nproc) -f Makefile.libretro platform=unix"]
+runtime_artifact = "/opt/a20/emulation/cores/pcsx_rearmed_libretro.so"
+runtime_sha256 = "16f6a1d56bc8aeececf5cafe86bf0fe1a554e47abe5a9c32f062b44429bc2ff9"
+library_version = "r26l-178-ge18c574"
+source_provenance = "Recovered from the core's embedded release string; board binary was built with Ubuntu GCC 12.4."
