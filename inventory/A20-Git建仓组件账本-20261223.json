@@ -687,11 +687,44 @@
       "git_action": "encrypted private backup only"
     }
   ],
+  "image_build_verified": {
+    "script": "build/make-sdcard-image.sh",
+    "image": "out/a20-armbian-lordos-es-6.18.66.img",
+    "size_bytes": 17179869184,
+    "sha256": "f4918ffcaa7d4a705d85c0b7d5d0063e102ef21410de7c580921bfc6b28f4efc",
+    "root_uuid": "0384276f-e8fd-460b-b463-681300d87660",
+    "boot_partition": {
+      "size_mb": 512,
+      "fs": "vfat",
+      "label": "TF",
+      "fsck_passed": true,
+      "files": [
+        "uEnv.txt",
+        "boot.scr",
+        "zImage-6.18.66-osd2-n12-vblank-fix",
+        "uInitrd-6.18.66",
+        "dtb/amlogic/meson-sm1-a20-min.dtb"
+      ]
+    },
+    "rootfs_partition": {
+      "size_mb": 15871,
+      "fs": "ext4",
+      "label": "armbian-rootfs",
+      "fsck_passed": true,
+      "package_count": 1109
+    },
+    "initrd": {
+      "name": "uInitrd-6.18.66",
+      "compression": "gzip",
+      "note": "Kernel modules installed with INSTALL_MOD_STRIP=1 and RESUME=none in rootfs."
+    },
+    "hardware_boot_verified": false,
+    "note": "Filesystem and image structure verified in WSL. No image was written to any device."
+  },
   "blockers": [
-    "Assemble the complete runtime closure into the rootfs and TF image",
-    "Reproduce the uInitrd and verify a fresh image boot on hardware",
+    "Verify a fresh image boot on physical A20 hardware separately without overwriting the working baseline",
     "Implement and separately authorize the Android eMMC bootstrap step",
-    "Close Wiliwili clean build provenance and stage its custom aarch64 artifacts",
+    "Add the pinned Wiliwili submodule and one-click source build script; runtime staging is already verified",
     "Create the private remote backup and finalize the public/private boundary"
   ]
 }
