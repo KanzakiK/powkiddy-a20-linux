@@ -81,8 +81,9 @@ assert_sha256 \
 assert_sha256 \
     "$ROOTFS_DIR/usr/lib/firmware/brcm/brcmfmac43456-sdio.amlogic,sm1.txt" \
     a3212980b2b4f16c4ea99db1089df8fa569cd0214c562114d9948b26b1751927
-[ -f "$ROOTFS_DIR/usr/lib/firmware/brcm/brcmfmac43456-sdio.bin" ] ||
-    die "missing Debian Broadcom Wi-Fi firmware"
+assert_sha256 \
+    "$ROOTFS_DIR/usr/lib/firmware/brcm/brcmfmac43456-sdio.bin" \
+    ddf83f2100885b166be52d21c8966db164fdd4e1d816aca2acc67ee9cc28d726
 
 log "installing A20 userspace artifacts"
 mkdir -p "$ROOTFS_DIR/usr/lib/lordos/bin" "$ROOTFS_DIR/etc/systemd/system"

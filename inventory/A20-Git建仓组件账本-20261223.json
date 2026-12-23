@@ -307,6 +307,7 @@
         "systemd_panvk": "platform/rootfs-overlay/etc/systemd/system.conf.d/a20-panvk.conf",
         "firmware_files": {
           "BCM4345C5.hcd": "26edc9ccddee26f30e0902e56f28bd22d3c7a289983adfd2f39036dcde7c83ee",
+          "brcmfmac43456-sdio.bin": "ddf83f2100885b166be52d21c8966db164fdd4e1d816aca2acc67ee9cc28d726",
           "brcmfmac43456-sdio.amlogic,sm1.txt": "a3212980b2b4f16c4ea99db1089df8fa569cd0214c562114d9948b26b1751927"
         },
         "overlay_permissions_verified": true,

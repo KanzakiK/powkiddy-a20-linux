@@ -70,7 +70,8 @@ check_sha256 /usr/lib/firmware/brcm/BCM4345C5.hcd \
     26edc9ccddee26f30e0902e56f28bd22d3c7a289983adfd2f39036dcde7c83ee
 check_sha256 /usr/lib/firmware/brcm/brcmfmac43456-sdio.amlogic,sm1.txt \
     a3212980b2b4f16c4ea99db1089df8fa569cd0214c562114d9948b26b1751927
-check_file /usr/lib/firmware/brcm/brcmfmac43456-sdio.bin
+check_sha256 /usr/lib/firmware/brcm/brcmfmac43456-sdio.bin \
+    ddf83f2100885b166be52d21c8966db164fdd4e1d816aca2acc67ee9cc28d726
 
 groups=$(chroot "$ROOTFS_DIR" id -nG lordos)
 for group in sudo audio video plugdev input kvm render; do

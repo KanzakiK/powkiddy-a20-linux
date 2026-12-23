@@ -25,6 +25,7 @@
 *.img.zst
 *.iso
 *.bin
+!/platform/firmware/brcm/brcmfmac43456-sdio.bin
 *.zip
 *.tar
 *.tar.gz
