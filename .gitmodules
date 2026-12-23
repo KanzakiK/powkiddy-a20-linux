@@ -13,3 +13,8 @@
 	path = components/meson-sm1-codecs
 	url = https://github.com/ray38080289/meson-sm1-codecs.git
 	shallow = true
+
+[submodule "components/lordos"]
+	path = components/lordos
+	url = https://github.com/lordbasex/LordOS.git
+	shallow = true

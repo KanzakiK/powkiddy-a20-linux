@@ -1,0 +1,19 @@
+id = "lordos"
+repository = "https://github.com/lordbasex/LordOS.git"
+checkout = "components/lordos"
+tag = "v0.8.10-beta"
+base = "96d909e027ed36c45cd8da791a46e0db82fde1e8"
+patch_series = "patches/lordos/series"
+license = "MIT with third-party components under their own licenses"
+build_environment = [
+  "RELEASE=1",
+  "SESSIOND=0",
+  "GPU=1",
+]
+build_commands = [
+  "npm install",
+  "npm run build",
+  "make -C server -j4 RELEASE=1 SESSIOND=0 GPU=1",
+]
+runtime_artifact = "/usr/lib/lordos/bin/lord-server"
+runtime_sha256 = "7dade0cde49dfebd1d80044c2836f87da438454cd7c8d329145aca0c4497b5f1"

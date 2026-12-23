@@ -282,6 +282,9 @@
       "runtime": {
         "lord_server_sha256": "7dade0cde49dfebd1d80044c2836f87da438454cd7c8d329145aca0c4497b5f1"
       },
+      "in_repository": true,
+      "repository_path": "components/lordos",
+      "patch_dir": "patches/lordos",
       "status": "A",
       "git_action": "upstream submodule plus patch series"
     },
