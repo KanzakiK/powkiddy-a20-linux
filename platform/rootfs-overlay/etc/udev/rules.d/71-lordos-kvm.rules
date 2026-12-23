@@ -1,0 +1,2 @@
+# LordOS Machines (vm-kvm): /dev/kvm is the kvm group's, and keeps the access list Machines gives it.
+SUBSYSTEM=="misc", KERNEL=="kvm", TAG-="uaccess"
