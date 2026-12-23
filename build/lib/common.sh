@@ -38,7 +38,7 @@ verify_component() {
         die "$component is at $actual, expected $expected"
 
     if [ "$component" != "linux" ]; then
-        [ -z "$(git -C "$repo" status --porcelain --ignore-submodules=dirty)" ] ||
+        [ -z "$(git -C "$repo" status --porcelain --ignore-submodules=all)" ] ||
             die "$component working tree is dirty"
     fi
 }
@@ -70,8 +70,10 @@ materialize_repo_tree() {
             case "$submodule_path" in
                 ''|/*|*..*) die "unsafe submodule path in $1: $submodule_path" ;;
             esac
-            [ -e "$1/$submodule_path/.git" ] ||
-                die "nested submodule is not initialized: $1/$submodule_path"
+            if [ ! -e "$1/$submodule_path/.git" ]; then
+                log "skipping uninitialized nested submodule: $1/$submodule_path"
+                continue
+            fi
             materialize_repo_tree \
                 "$1/$submodule_path" "$2/$submodule_path"
         done

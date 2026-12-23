@@ -7,9 +7,22 @@ patch_series = []
 license = "GPL-2.0-or-later with upstream commercial-license exception"
 source_dirty = false
 build_system = "cmake"
-common_cmake_options = { CMAKE_BUILD_TYPE = "Release", USING_GLES2 = "ON", HEADLESS = "OFF", UNITTEST = "OFF" }
+common_cmake_options = { CMAKE_BUILD_TYPE = "Release", USING_GLES2 = "ON", USING_EGL = "OFF", USING_FBDEV = "ON", VULKAN = "OFF", USE_FFMPEG = "ON", USE_SYSTEM_FFMPEG = "ON", USE_SYSTEM_ZSTD = "ON", USE_SYSTEM_FREETYPE = "ON", USE_DISCORD = "OFF", USE_WAYLAND_WSI = "ON", HEADLESS = "OFF", UNITTEST = "OFF" }
 builds = [
   { name = "libretro", options = { LIBRETRO = "ON" }, runtime_sha256 = "2d91b6bbe66b9195d441424e52e4c24d6de9b6e9e7ba2cf26c983a93b9803f97" },
   { name = "standalone", options = { LIBRETRO = "OFF" }, runtime_sha256 = "eee8dd5c56e3418bcfd4f137a841bbff4ab5e0e01e5feb66fb1ce4bd44375222" },
 ]
 launcher_flag = "--graphics=opengl"
+
+[verified_build]
+script = "build/build-ppsspp.sh"
+core_sha256 = "a3e32ea9577ec29258ed153d277bda0bf2256905cc69896dd973c07e8ba70cbd"
+standalone_sha256 = "7b74314d90f4580f4a3adb5b444a3c2d5f4c295a05e24e5f073fb3e85058c4d9"
+bit_exact_to_board = false
+git_version = "fa50bb1"
+standalone_version_output = "fa50bb1"
+compiler_comment = "GCC: (Debian 14.2.0-19) 14.2.0"
+core_dynamic_needed_count = 13
+standalone_dynamic_needed_count = 14
+asset_file_count = 173
+nested_submodules_required = true
