@@ -22,10 +22,11 @@ install -m 0644 "$REPO_ROOT/configs/apt/lordos-archive-keyring.gpg" \
     "$TARGET/usr/share/keyrings/"
 install -m 0644 "$REPO_ROOT/configs/apt/"*.sources \
     "$TARGET/etc/apt/sources.list.d/"
-awk 'NF && $1 !~ /^#/ { print $1 }' \
-    "$REPO_ROOT/configs/rootfs/packages.list" > "$TARGET/tmp/a20-packages.list"
 
-chroot "$TARGET" /bin/sh -c '
+if [ "${A20_SKIP_PACKAGE_INSTALL:-0}" != "1" ]; then
+    awk 'NF && $1 !~ /^#/ { print $1 }' \
+        "$REPO_ROOT/configs/rootfs/packages.list" > "$TARGET/tmp/a20-packages.list"
+    chroot "$TARGET" /bin/sh -c '
 set -eu
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
@@ -33,6 +34,7 @@ xargs -r apt-get install -y --no-install-recommends < /tmp/a20-packages.list
 apt-get clean
 rm -f /tmp/a20-packages.list
 '
+fi
 
 mkdir -p "$TARGET/usr/local/bin" "$TARGET/usr/local/sbin"
 mkdir -p "$TARGET/usr/local/share/a20-power-overlay"
@@ -40,8 +42,24 @@ mkdir -p "$TARGET/etc/systemd/system" "$TARGET/var/lib/a20" "$TARGET/run/a20"
 mkdir -p "$TARGET/home/lordos" "$TARGET/root/.ssh" "$TARGET/home/lordos/.ssh"
 mkdir -p "$TARGET/roms"
 
-cp -a "$REPO_ROOT/platform/rootfs-overlay/etc/." "$TARGET/etc/"
-cp -a "$REPO_ROOT/platform/rootfs-overlay/home/." "$TARGET/home/"
+install_tree_files() {
+    src=$1
+    dst=$2
+    mode=$3
+    (
+        cd "$src"
+        find . -type f -print
+    ) | while IFS= read -r rel; do
+        rel=${rel#./}
+        install -D -m "$mode" "$src/$rel" "$dst/$rel"
+    done
+}
+
+install_tree_files "$REPO_ROOT/platform/rootfs-overlay/etc" "$TARGET/etc" 0644
+install_tree_files "$REPO_ROOT/platform/rootfs-overlay/home" "$TARGET/home" 0644
+mkdir -p "$TARGET/usr/lib/firmware/brcm"
+install_tree_files "$REPO_ROOT/platform/firmware/brcm" \
+    "$TARGET/usr/lib/firmware/brcm" 0644
 chmod 0755 "$TARGET/home/lordos/ES-DE/a20-switch/switch-to-lordos.sh"
 install -m 0755 "$REPO_ROOT/platform/supervisor/a20-stated" \
     "$TARGET/usr/local/sbin/a20-stated"
@@ -71,8 +89,8 @@ done
 for file in "$REPO_ROOT"/platform/services/*.service; do
     install -m 0644 "$file" "$TARGET/etc/systemd/system/${file##*/}"
 done
-cp -a "$REPO_ROOT/platform/power-overlay/assets/." \
-    "$TARGET/usr/local/share/a20-power-overlay/"
+install_tree_files "$REPO_ROOT/platform/power-overlay/assets" \
+    "$TARGET/usr/local/share/a20-power-overlay" 0644
 
 if [ -n "${A20_AUTHORIZED_KEYS_FILE:-}" ] && [ -f "$A20_AUTHORIZED_KEYS_FILE" ]; then
     install -m 0600 "$A20_AUTHORIZED_KEYS_FILE" "$TARGET/root/.ssh/authorized_keys"
@@ -87,7 +105,9 @@ set -eu
 if ! id lordos >/dev/null 2>&1; then
     useradd -m -u 1000 -s /bin/bash -G audio,video,input,render lordos
 fi
+usermod -aG sudo,audio,video,plugdev,input,kvm,render lordos
 chown -R lordos:lordos /home/lordos
+chmod 0700 /home/lordos
 chmod 0700 /root/.ssh /home/lordos/.ssh
 chmod 0775 /var/lib/a20 /run/a20
 chown lordos:lordos /var/lib/a20 /run/a20

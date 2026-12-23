@@ -245,12 +245,17 @@
         "manual_package_count": 589,
         "board_package_count": 1164,
         "first_build_package_count": 1107,
+        "clean_runtime_build_package_count": 1109,
+        "deliberate_package_additions": [
+          "firmware-brcm80211",
+          "firefox-esr"
+        ],
         "lordos_versions_match_board": true,
         "lordos_user_and_groups_verified": true,
         "enabled_service_links_verified": true,
-        "missing_from_board_lock": 57,
+        "missing_from_board_lock": 56,
         "version_differences_from_board_lock": 24,
-        "note": "Missing packages are board residuals or recommended dependencies; version differences are rolling repository updates."
+        "note": "Firefox and Broadcom firmware were added for baseline parity. Remaining missing packages are board residuals or development dependencies still pending classification; version differences are rolling repository updates."
       },
       "status": "A",
       "git_action": "versioned APT source definitions, package lists, rootfs builder, and board package lock"
@@ -283,6 +288,18 @@
           "sha256": "6a4c7c2b6c28e999c232489d8bdab674616ccf93191a1809e46a29aea2797883"
         }
       ],
+      "verified_rootfs_overlay": {
+        "test": "tests/verify-rootfs-base.sh",
+        "panvk_profile": "platform/rootfs-overlay/etc/profile.d/a20-panvk.sh",
+        "journald_limit": "platform/rootfs-overlay/etc/systemd/journald.conf.d/90-a20-size.conf",
+        "systemd_panvk": "platform/rootfs-overlay/etc/systemd/system.conf.d/a20-panvk.conf",
+        "firmware_files": {
+          "BCM4345C5.hcd": "26edc9ccddee26f30e0902e56f28bd22d3c7a289983adfd2f39036dcde7c83ee",
+          "brcmfmac43456-sdio.amlogic,sm1.txt": "a3212980b2b4f16c4ea99db1089df8fa569cd0214c562114d9948b26b1751927"
+        },
+        "overlay_permissions_verified": true,
+        "lordos_groups": ["sudo", "audio", "video", "plugdev", "input", "kvm", "render"]
+      },
       "in_repository": true,
       "repository_path": "platform/supervisor",
       "service_path": "platform/services/a20-stated.service",

@@ -28,3 +28,4 @@ configs/boot/boot.cmd text eol=lf
 *.gif binary
 *.pdf binary
 *.dtb binary
+*.hcd binary
