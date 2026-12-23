@@ -741,7 +741,7 @@
     "script": "build/make-sdcard-image.sh",
     "image": "out/a20-armbian-lordos-es-6.18.66.img",
     "size_bytes": 17179869184,
-    "sha256": "5e975901907e33d7c9e3df308c4a1bb1e04430232aac1babd5c5d1618dae543f",
+    "sha256": "c3b8065ff4aabd3458782a1c1e6ae68f958e06f79d5f5ae7c1a4cd4420211ad0",
     "root_uuid": "0384276f-e8fd-460b-b463-681300d87660",
     "boot_partition": {
       "size_mb": 512,
