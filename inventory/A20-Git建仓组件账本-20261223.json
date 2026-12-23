@@ -374,6 +374,9 @@
         "standalone_sha256": "423ddae0d3795d8bab58adb72fadc520aa11411e8cd093a8696b2ef07825929e",
         "core_sha256": "b1fdef7bd0907a9ceefa02ed2ccfa49a7cd1d10162bd8fa660875b2a978cb46e"
       },
+      "in_repository": true,
+      "repository_path": "components/flycast",
+      "patch_path": "patches/flycast/0001-a20-flycast-gles.patch",
       "status": "B",
       "git_action": "upstream submodule plus complete patch"
     },

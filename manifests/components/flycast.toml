@@ -1,0 +1,12 @@
+id = "flycast"
+repository = "https://github.com/flyinghead/flycast.git"
+checkout = "components/flycast"
+base = "ec8e7148994762bc5f6778add4f460558a19c96a"
+patch_series = "patches/flycast/series"
+license = "GPL-2.0"
+build_system = "cmake"
+common_cmake_options = { CMAKE_BUILD_TYPE = "Release", USE_GLES = "ON", USE_GLES2 = "OFF", USE_OPENGL = "ON", USE_VULKAN = "OFF" }
+builds = [
+  { name = "libretro", options = { LIBRETRO = "ON" }, runtime_sha256 = "b1fdef7bd0907a9ceefa02ed2ccfa49a7cd1d10162bd8fa660875b2a978cb46e" },
+  { name = "standalone", options = { LIBRETRO = "OFF" }, runtime_sha256 = "423ddae0d3795d8bab58adb72fadc520aa11411e8cd093a8696b2ef07825929e" },
+]

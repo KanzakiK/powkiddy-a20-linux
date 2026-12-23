@@ -28,3 +28,8 @@
 	path = components/es-de
 	url = https://git.es-de.org/application/es-de-frontend.git
 	shallow = true
+
+[submodule "components/flycast"]
+	path = components/flycast
+	url = https://github.com/flyinghead/flycast.git
+	shallow = true
