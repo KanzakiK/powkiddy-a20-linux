@@ -565,16 +565,40 @@
     },
     {
       "id": "prebuilt-libretro-cores",
-      "kind": "unresolved_binary_dependency",
+      "kind": "pinned_prebuilt_dependency",
+      "source": "Libretro buildbot aarch64 nightly, captured 2026-12-23",
+      "lock_file": "manifests/prebuilt-libretro-cores.tsv",
+      "build_script": "build/fetch-prebuilt-cores.sh",
       "members": [
-        "fbneo_libretro.so",
-        "mednafen_pce_fast_libretro.so",
-        "parallel_n64_libretro.so",
-        "pcsx_rearmed_libretro.so"
+        {
+          "core": "fbneo_libretro.so",
+          "archive_sha256": "f03b6214999d0137183477c4f2a8c3728193a806dd8f6f45adf7e41bf6ec61c4",
+          "binary_sha256": "70455e0a870917d0b07411aba7e6c7d5b589d96b73f79f55721768afedfc80ec",
+          "matches_board": true
+        },
+        {
+          "core": "mednafen_pce_fast_libretro.so",
+          "archive_sha256": "81893da558b94792dc403f5d0f74b326a01b5df42b9a573572fe6c1642da8d97",
+          "binary_sha256": "8d627d8ccbb629cd346489c185e10a6e82834885ec26a24c27a9623bb5a81c27",
+          "matches_board": true
+        },
+        {
+          "core": "parallel_n64_libretro.so",
+          "archive_sha256": "2367489fa24d0e4d054418a11b051653856fec75a4772910b906b102761627c4",
+          "binary_sha256": "1c95f5fa4f3f1804abf8d295ff3f96380dae873192e3a88948f73a084ddab199",
+          "matches_board": true
+        },
+        {
+          "core": "pcsx_rearmed_libretro.so",
+          "archive_sha256": "e642bbaec9c5ad2e1c6acc8d39c8f96f81674a11d24e13063f8632bbd64fb6e8",
+          "binary_sha256": "16f6a1d56bc8aeececf5cafe86bf0fe1a554e47abe5a9c32f062b44429bc2ff9",
+          "matches_board": true
+        }
       ],
-      "authority": "dtb-work/es-cores-aarch64 partial archives only",
-      "status": "C",
-      "git_action": "pin binary hashes until source provenance recovered"
+      "source_rebuild_policy": "Optional provenance checks only; removed from default build because these are unmodified upstream prebuilt artifacts.",
+      "license_note": "FBNeo contains non-commercial redistribution terms; verify before mirroring binary archives.",
+      "status": "D",
+      "git_action": "fetch and checksum official aarch64 archives; do not rebuild by default"
     },
     {
       "id": "wiliwili",
@@ -594,8 +618,20 @@
         "wrapper": "/usr/local/bin/wiliwili-sdl2kms",
         "wrapper_declares_draft": true
       },
+      "baseline_scope": {
+        "include_wiliwili_sdl2": true,
+        "include_wiliwili_kmsdrm": true,
+        "reason": "One of the few third-party Linux applications specifically compiled for A20; user confirmed it stays in the image."
+      },
       "status": "B",
-      "git_action": "defer from core build closure; integrate later as application layer"
+      "git_action": "close clean build provenance and stage custom aarch64 artifacts"
+    },
+    {
+      "id": "optional-personal-apps",
+      "kind": "excluded_application_layer",
+      "members": ["MusicBox", "YesPlayMusic"],
+      "status": "E",
+      "git_action": "exclude from baseline image; upstream packages or user installation only"
     },
     {
       "id": "private-assets",
@@ -614,12 +650,10 @@
     }
   ],
   "blockers": [
-    "Build and verify LordOS, Cage, ES-DE, RetroArch, Flycast, PPSSPP, and Mupen64Plus-Next from the pinned submodules",
     "Assemble the complete runtime closure into the rootfs and TF image",
     "Reproduce the uInitrd and verify a fresh image boot on hardware",
     "Implement and separately authorize the Android eMMC bootstrap step",
-    "Establish provenance for prebuilt libretro cores",
-    "Decide scope for Wiliwili, MusicBox and YesPlayMusic",
+    "Close Wiliwili clean build provenance and stage its custom aarch64 artifacts",
     "Create the private remote backup and finalize the public/private boundary"
   ]
 }

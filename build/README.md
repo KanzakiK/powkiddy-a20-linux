@@ -15,5 +15,7 @@
 - `build/build-linux.sh`：构建内核 Image、模块元数据和活动 DTB。
 - `build/build-kernel-modules.sh`：构建两个 A20 模块与 codec 模块。
 - `build/make-boot-files.sh`：生成带 rootfs UUID 的 `uEnv.txt` 和固定时间戳 `boot.scr`。
+- `build/fetch-prebuilt-cores.sh`：按 `manifests/prebuilt-libretro-cores.tsv` 校验并装配
+  未改动的上游 aarch64 libretro 核心，不在默认构建中重编这些第三方成品。
 - 所有构建使用 `git archive HEAD` 解出干净源树到 WSL 原生 `$HOME/.cache/a20-build`，不修改子模块；
   产物集中写入被忽略的 `out/`。Linux 构建默认产出完整 `Image + modules` 和 `Module.symvers`。
