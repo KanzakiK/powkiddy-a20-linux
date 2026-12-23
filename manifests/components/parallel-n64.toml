@@ -10,3 +10,10 @@ runtime_artifact = "/opt/a20/emulation/cores/parallel_n64_libretro.so"
 runtime_sha256 = "1c95f5fa4f3f1804abf8d295ff3f96380dae873192e3a88948f73a084ddab199"
 library_version = "1.0 df52ac4"
 source_provenance = "Recovered from the core's embedded version string; board binary was built with Ubuntu GCC 12.4."
+
+[verified_build]
+script = "build/build-parallel-n64.sh"
+artifact_sha256 = "4d12a67fec890e754362000cdf715179a6cbf21074934874ba08acd30263dc50"
+bit_exact_to_board = false
+library_version = "1.0 df52ac4"
+compiler_comment = "GCC: (Debian 14.2.0-19) 14.2.0"
