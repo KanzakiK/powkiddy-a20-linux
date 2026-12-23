@@ -377,11 +377,19 @@
         "path": "/usr/local/bin/cage-a20",
         "sha256": "30388a29a9fdfe0a2d43774f9d99216445a255ed56c197a40e975e99225cf1f9"
       },
+      "verified_build": {
+        "script": "build/build-cage.sh",
+        "artifact_sha256": "6bb056dae2787da10d99a8234a2b9316aead2eb988ec5d32f2a8189ff5592474",
+        "compiler_comment": "GCC: (Debian 14.2.0-19) 14.2.0",
+        "dynamic_needed_matches_board": true,
+        "chroot_smoke_test": "Cage version 0.2.0"
+      },
       "in_repository": true,
       "repository_path": "components/cage",
+      "build_script": "build/build-cage.sh",
       "patch_path": "patches/cage/0001-a20-cage-port.patch",
       "status": "A",
-      "git_action": "upstream submodule plus normalized LF patch series"
+      "git_action": "upstream submodule plus normalized LF patch series and verified chroot build script"
     },
     {
       "id": "es-de",

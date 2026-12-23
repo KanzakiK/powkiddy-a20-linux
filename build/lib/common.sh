@@ -97,3 +97,29 @@ assert_sha256() {
     [ "$actual" = "$expected" ] ||
         die "SHA-256 mismatch for $file: got $actual, expected $expected"
 }
+
+# systemd-resolved rewrites /etc/resolv.conf to a symlink that only exists when
+# the target runs systemd. Component builds need a working resolver briefly for
+# apt; restore the original link before returning so host DNS never enters the
+# final rootfs.
+run_chroot() {
+    rootfs=$1
+    shift
+
+    original_link=$(readlink "$rootfs/etc/resolv.conf" 2>/dev/null || true)
+    replaced_link=0
+    if [ -L "$rootfs/etc/resolv.conf" ]; then
+        rm -f -- "$rootfs/etc/resolv.conf"
+        cp -L /etc/resolv.conf "$rootfs/etc/resolv.conf"
+        replaced_link=1
+    fi
+
+    status=0
+    chroot "$rootfs" "$@" || status=$?
+
+    if [ "$replaced_link" -eq 1 ]; then
+        rm -f -- "$rootfs/etc/resolv.conf"
+        ln -s "$original_link" "$rootfs/etc/resolv.conf"
+    fi
+    return "$status"
+}
