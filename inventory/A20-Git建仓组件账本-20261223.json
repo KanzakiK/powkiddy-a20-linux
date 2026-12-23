@@ -401,6 +401,8 @@
         "standalone_sha256": "eee8dd5c56e3418bcfd4f137a841bbff4ab5e0e01e5feb66fb1ce4bd44375222",
         "core_sha256": "2d91b6bbe66b9195d441424e52e4c24d6de9b6e9e7ba2cf26c983a93b9803f97"
       },
+      "in_repository": true,
+      "repository_path": "components/ppsspp",
       "status": "B",
       "git_action": "upstream submodule plus build recipe and wrapper"
     },

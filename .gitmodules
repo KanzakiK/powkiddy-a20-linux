@@ -43,3 +43,8 @@
 	path = components/retroarch
 	url = https://github.com/libretro/RetroArch.git
 	shallow = true
+
+[submodule "components/ppsspp"]
+	path = components/ppsspp
+	url = https://github.com/hrydgard/ppsspp.git
+	shallow = true

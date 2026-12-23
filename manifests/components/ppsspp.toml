@@ -1,0 +1,15 @@
+id = "ppsspp"
+repository = "https://github.com/hrydgard/ppsspp.git"
+checkout = "components/ppsspp"
+tag = "v1.20.4"
+base = "fa50bb1976065c4f8b1b47af227d367fe9771555"
+patch_series = []
+license = "GPL-2.0-or-later with upstream commercial-license exception"
+source_dirty = false
+build_system = "cmake"
+common_cmake_options = { CMAKE_BUILD_TYPE = "Release", USING_GLES2 = "ON", HEADLESS = "OFF", UNITTEST = "OFF" }
+builds = [
+  { name = "libretro", options = { LIBRETRO = "ON" }, runtime_sha256 = "2d91b6bbe66b9195d441424e52e4c24d6de9b6e9e7ba2cf26c983a93b9803f97" },
+  { name = "standalone", options = { LIBRETRO = "OFF" }, runtime_sha256 = "eee8dd5c56e3418bcfd4f137a841bbff4ab5e0e01e5feb66fb1ce4bd44375222" },
+]
+launcher_flag = "--graphics=opengl"
