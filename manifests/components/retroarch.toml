@@ -8,3 +8,13 @@ build_system = "configure"
 configure_command = "./configure --prefix=/opt/a20/retroarch-gles3 --enable-sdl2 --disable-sdl3 --disable-opengl1 --disable-opengl --enable-opengles --enable-opengles3 --enable-opengles3_1 --disable-vulkan --disable-x11 --disable-wayland --disable-kms --enable-alsa --disable-pulse --enable-udev --disable-qt --disable-discord --disable-vg --disable-ffmpeg --enable-freetype --enable-zlib"
 runtime_artifact = "/opt/a20/retroarch-gles3/bin/retroarch"
 runtime_sha256 = "72a8b381ef98ea0f86a081a4ed6cc3e27f85cbb5ccf5921abc95d6b75d63cfe3"
+
+[verified_build]
+script = "build/build-retroarch.sh"
+artifact_sha256 = "72a8b381ef98ea0f86a081a4ed6cc3e27f85cbb5ccf5921abc95d6b75d63cfe3"
+bit_exact_to_board = true
+git_version = "f726f09"
+source_date_epoch = 1797724800
+version_output = "Version: 1.22.2 (Git f726f09) Dec 20 2026"
+compiler_comment = "GCC: (Debian 14.2.0-19) 14.2.0"
+dynamic_needed_matches_board = true
