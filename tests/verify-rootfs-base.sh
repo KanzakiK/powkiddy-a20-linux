@@ -32,7 +32,22 @@ for path in \
     /etc/a20/es-compositor \
     /etc/profile.d/a20-panvk.sh \
     /etc/systemd/journald.conf.d/90-a20-size.conf \
-    /etc/systemd/system.conf.d/a20-panvk.conf
+    /etc/systemd/system.conf.d/a20-panvk.conf \
+    /etc/modules-load.d/uinput.conf \
+    /etc/modules-load.d/ophub-load-list.conf \
+    /etc/modules \
+    /etc/udev/rules.d/99-amvenc.rules \
+    /etc/udev/rules.d/10-wifi-disable-powermanagement.rules \
+    /etc/udev/rules.d/99-armbian-serial-getty.rules \
+    /etc/sysctl.d/99-zz-armbian-tuning-profile.conf \
+    /usr/lib/armbian/armbian-led-state-restore.sh \
+    /usr/lib/armbian/armbian-led-state-save.sh \
+    /usr/lib/armbian/armbian-console-loglevel \
+    /usr/lib/systemd/system/armbian-led-state.service \
+    /usr/lib/systemd/system/armbian-console-loglevel.service \
+    /etc/rc.local \
+    /etc/custom_service/start_service.sh \
+    /home/lordos/.local/share/applications/a20-switch-es.desktop
 do
     check_file "$path"
 done
@@ -69,7 +84,8 @@ for group in sudo audio video plugdev input kvm render; do
 done
 
 for service in a20-stated a20-gamepad a20-uinput a20-cpufreq-schedutil \
-    a20-zram bluetooth ssh NetworkManager
+    a20-zram bluetooth NetworkManager upower lord-fand lord-netperm \
+    lordos-text-login armbian-led-state armbian-console-loglevel
 do
     state=$(chroot "$ROOTFS_DIR" systemctl is-enabled "$service" 2>/dev/null || true)
     [ "$state" = enabled ] || {
@@ -77,6 +93,24 @@ do
         exit 1
     }
 done
+
+for masked in getty@tty1.service ssh.service ssh.socket \
+    NetworkManager-wait-online.service suspend.target hibernate.target \
+    hybrid-sleep.target sleep.target systemd-firstboot.service \
+    systemd-networkd-wait-online.service
+do
+    state=$(chroot "$ROOTFS_DIR" systemctl is-enabled "$masked" 2>/dev/null || true)
+    [ "$state" = masked ] || {
+        printf 'service not masked: %s (%s)\n' "$masked" "$state" >&2
+        exit 1
+    }
+done
+
+default_target=$(chroot "$ROOTFS_DIR" systemctl get-default)
+[ "$default_target" = graphical.target ] || {
+    printf 'unexpected default target: %s\n' "$default_target" >&2
+    exit 1
+}
 
 for file in \
     /usr/sbin/mkinitramfs \

@@ -310,7 +310,34 @@
           "brcmfmac43456-sdio.amlogic,sm1.txt": "a3212980b2b4f16c4ea99db1089df8fa569cd0214c562114d9948b26b1751927"
         },
         "overlay_permissions_verified": true,
-        "lordos_groups": ["sudo", "audio", "video", "plugdev", "input", "kvm", "render"]
+        "lordos_groups": ["sudo", "audio", "video", "plugdev", "input", "kvm", "render"],
+        "default_systemd_target": "graphical.target",
+        "enabled_unit_parity_with_board": true,
+        "restored_runtime_configs": [
+          "/etc/modules",
+          "/etc/modules-load.d/uinput.conf",
+          "/etc/modules-load.d/ophub-load-list.conf",
+          "/etc/udev/rules.d/10-wifi-disable-powermanagement.rules",
+          "/etc/udev/rules.d/99-amvenc.rules",
+          "/etc/udev/rules.d/99-armbian-serial-getty.rules",
+          "/etc/sysctl.d/99-zz-armbian-tuning-profile.conf",
+          "/etc/rc.local",
+          "/etc/custom_service/start_service.sh",
+          "/home/lordos/.local/share/applications/a20-switch-es.desktop"
+        ],
+        "masked_units": [
+          "getty@tty1.service",
+          "ssh.service",
+          "ssh.socket",
+          "NetworkManager-wait-online.service",
+          "suspend.target",
+          "hibernate.target",
+          "hybrid-sleep.target",
+          "sleep.target",
+          "systemd-firstboot.service",
+          "systemd-networkd-wait-online.service"
+        ],
+        "disabled_units": ["e2scrub_reap.service", "smartmontools.service"]
       },
       "in_repository": true,
       "repository_path": "platform/supervisor",

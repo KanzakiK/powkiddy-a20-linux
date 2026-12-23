@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Switch to ES-DE
+Name[zh_CN]=切换到 ES-DE
+Comment=Exit LordOS and start EmulationStation DE
+Comment[zh_CN]=退出 LordOS 并启动 ES-DE
+Exec=/usr/local/bin/a20-frontend-switch es
+Terminal=false
+Categories=Game;

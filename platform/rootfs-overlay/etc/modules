@@ -1,0 +1,3 @@
+# Load the mainline Broadcom Bluetooth UART transport on A20.
+hci_uart
+btbcm

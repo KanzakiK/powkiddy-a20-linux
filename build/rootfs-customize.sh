@@ -57,9 +57,28 @@ install_tree_files() {
 
 install_tree_files "$REPO_ROOT/platform/rootfs-overlay/etc" "$TARGET/etc" 0644
 install_tree_files "$REPO_ROOT/platform/rootfs-overlay/home" "$TARGET/home" 0644
+chmod 0755 "$TARGET/etc/rc.local" \
+    "$TARGET/etc/custom_service/start_service.sh"
 mkdir -p "$TARGET/usr/lib/firmware/brcm"
 install_tree_files "$REPO_ROOT/platform/firmware/brcm" \
     "$TARGET/usr/lib/firmware/brcm" 0644
+for file in \
+    armbian-led-state-restore.sh \
+    armbian-led-state-save.sh \
+    armbian-console-loglevel
+do
+    install -D -m 0755 \
+        "$REPO_ROOT/platform/rootfs-overlay/usr/lib/armbian/$file" \
+        "$TARGET/usr/lib/armbian/$file"
+done
+for file in \
+    armbian-led-state.service \
+    armbian-console-loglevel.service
+do
+    install -D -m 0644 \
+        "$REPO_ROOT/platform/rootfs-overlay/usr/lib/systemd/system/$file" \
+        "$TARGET/usr/lib/systemd/system/$file"
+done
 chmod 0755 "$TARGET/home/lordos/ES-DE/a20-switch/switch-to-lordos.sh"
 install -m 0755 "$REPO_ROOT/platform/supervisor/a20-stated" \
     "$TARGET/usr/local/sbin/a20-stated"
@@ -114,6 +133,13 @@ chown lordos:lordos /var/lib/a20 /run/a20
 chmod 0755 /a20-gadget-init.sh /usr/local/sbin/a20-gadget-init.sh
 systemctl enable a20-stated.service a20-gamepad.service a20-uinput.service
 systemctl enable a20-cpufreq-schedutil.service a20-zram.service
-systemctl enable ssh.service NetworkManager.service
-systemctl set-default multi-user.target
+systemctl enable NetworkManager.service
+systemctl enable lord-fand.service lord-netperm.service lordos-text-login.service
+systemctl enable upower.service armbian-led-state.service armbian-console-loglevel.service
+systemctl disable e2scrub_reap.service smartmontools.service
+# The initramfs gadget init starts sshd and the A20 console is the DRM/LordOS display.
+systemctl mask getty@tty1.service ssh.service ssh.socket NetworkManager-wait-online.service
+systemctl mask suspend.target hibernate.target hybrid-sleep.target sleep.target
+systemctl mask systemd-firstboot.service systemd-networkd-wait-online.service
+systemctl set-default graphical.target
 '

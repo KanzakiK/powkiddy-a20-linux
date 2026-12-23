@@ -47,6 +47,7 @@ Module.symvers
 *.local
 !/platform/rootfs-overlay/home/lordos/.local/
 !/platform/rootfs-overlay/home/lordos/.local/**
+!/platform/rootfs-overlay/etc/rc.local
 *.log
 *.tmp
 *.swp

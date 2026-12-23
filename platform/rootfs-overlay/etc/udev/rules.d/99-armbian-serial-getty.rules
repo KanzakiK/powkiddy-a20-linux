@@ -1,0 +1,5 @@
+# Start a serial getty when the port exists.
+SUBSYSTEM!="tty", GOTO="armbian_serial_getty_end"
+KERNEL=="ttyS*", DRIVERS=="serial8250", ATTR{port}=="0x0", ATTR{iomem_base}=="0x0", GOTO="armbian_serial_getty_end"
+KERNEL=="ttyAML0", TAG+="systemd", ENV{SYSTEMD_WANTS}+="serial-getty@%k.service"
+LABEL="armbian_serial_getty_end"
