@@ -1,0 +1,11 @@
+id = "cage"
+repository = "https://github.com/cage-kiosk/cage.git"
+checkout = "components/cage"
+tag = "v0.2.0"
+base = "e128a9f2511644529fa47701a7147d65d9920488"
+patch_series = "patches/cage/series"
+license = "MIT"
+build_system = "meson"
+build_options = { buildtype = "release", optimization = 3, werror = true }
+runtime_artifact = "/usr/local/bin/cage-a20"
+runtime_sha256 = "30388a29a9fdfe0a2d43774f9d99216445a255ed56c197a40e975e99225cf1f9"

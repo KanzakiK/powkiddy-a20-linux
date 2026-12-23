@@ -307,7 +307,10 @@
         "path": "/usr/local/bin/cage-a20",
         "sha256": "30388a29a9fdfe0a2d43774f9d99216445a255ed56c197a40e975e99225cf1f9"
       },
-      "status": "B",
+      "in_repository": true,
+      "repository_path": "components/cage",
+      "patch_path": "patches/cage/0001-a20-cage-port.patch",
+      "status": "A",
       "git_action": "upstream submodule plus normalized LF patch series"
     },
     {

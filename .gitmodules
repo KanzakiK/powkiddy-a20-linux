@@ -18,3 +18,8 @@
 	path = components/lordos
 	url = https://github.com/lordbasex/LordOS.git
 	shallow = true
+
+[submodule "components/cage"]
+	path = components/cage
+	url = https://github.com/cage-kiosk/cage.git
+	shallow = true
