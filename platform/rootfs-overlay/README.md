@@ -18,4 +18,7 @@
 个人存档、即时存档、历史记录、金手指、截图、BIOS/ROM、Per-game `.opt` 和
 RetroArch keychain 文件不属于基础系统镜像。
 
+ES-DE 层只保留 A20 系统定义、界面设置和“切换回 LordOS”脚本；游戏列表、
+下载媒体、个人收藏、日志和存档由用户数据层生成，不进入系统基础配置。
+
 `lordos.service`、PipeWire/WirePlumber 的 `lordos-*` 配置由 LordOS 上游包提供，不在本层重复维护。

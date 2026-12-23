@@ -1,0 +1,176 @@
+<?xml version="1.0"?>
+<!-- Generated from the A20 Pegasus metadata. -->
+<loadExclusive/>
+<systemList>
+    <system>
+        <name>cps1</name>
+        <fullname>CPS1 街机</fullname>
+        <path>/roms/games/download/CPS1</path>
+        <extension>.zip .ZIP</extension>
+        <command label="fbneo">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/fbneo_libretro.so %ROM%</command>
+        <platform>arcade</platform>
+        <theme>cps1</theme>
+    </system>
+    <system>
+        <name>cps2</name>
+        <fullname>CPS2 街机</fullname>
+        <path>/roms/games/download/CPS2</path>
+        <extension>.zip .ZIP</extension>
+        <command label="fbneo">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/fbneo_libretro.so %ROM%</command>
+        <platform>arcade</platform>
+        <theme>cps2</theme>
+    </system>
+    <system>
+        <name>cps3</name>
+        <fullname>CPS3 街机</fullname>
+        <path>/roms/games/download/CPS3</path>
+        <extension>.zip .ZIP</extension>
+        <command label="fbneo">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/fbneo_libretro.so %ROM%</command>
+        <platform>arcade</platform>
+        <theme>cps3</theme>
+    </system>
+    <system>
+        <name>dreamcast</name>
+        <fullname>Sega Dreamcast</fullname>
+        <path>/roms/games/download/DC</path>
+        <extension>.cdi .CDI .chd .CHD</extension>
+        <command label="flycast">/usr/local/bin/a20-flycast %ROM%</command>
+        <platform>dreamcast</platform>
+        <theme>dreamcast</theme>
+    </system>
+    <system>
+        <name>fbneo</name>
+        <fullname>FinalBurn Alpha</fullname>
+        <path>/roms/games/download/FBA</path>
+        <extension>.zip .ZIP</extension>
+        <command label="fbneo">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/fbneo_libretro.so %ROM%</command>
+        <platform>arcade</platform>
+        <theme>fbneo</theme>
+    </system>
+    <system>
+        <name>gb</name>
+        <fullname>Nintendo Game Boy</fullname>
+        <path>/roms/games/download/GB</path>
+        <extension>.gb .GB</extension>
+        <command label="gambatte">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/gambatte_libretro.so %ROM%</command>
+        <platform>gb</platform>
+        <theme>gb</theme>
+    </system>
+    <system>
+        <name>gba</name>
+        <fullname>Nintendo Game Boy Advance</fullname>
+        <path>/roms/games/download/GBA</path>
+        <extension>.zip .ZIP</extension>
+        <command label="mgba">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/mgba_libretro.so %ROM%</command>
+        <platform>gba</platform>
+        <theme>gba</theme>
+    </system>
+    <system>
+        <name>gbc</name>
+        <fullname>Nintendo Game Boy Color</fullname>
+        <path>/roms/games/download/GBC</path>
+        <extension>.gbc .GBC</extension>
+        <command label="gambatte">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/gambatte_libretro.so %ROM%</command>
+        <platform>gbc</platform>
+        <theme>gbc</theme>
+    </system>
+    <system>
+        <name>mame</name>
+        <fullname>MAME 街机</fullname>
+        <path>/roms/games/download/MAME</path>
+        <extension>.zip .ZIP</extension>
+        <command label="fbneo">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/fbneo_libretro.so %ROM%</command>
+        <platform>arcade</platform>
+        <theme>mame</theme>
+    </system>
+    <system>
+        <name>megadrive</name>
+        <fullname>Sega Mega Drive</fullname>
+        <path>/roms/games/download/MD</path>
+        <extension>.md .MD .smd .SMD .gen .GEN</extension>
+        <command label="genesis_plus_gx">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/genesis_plus_gx_libretro.so %ROM%</command>
+        <platform>megadrive</platform>
+        <theme>megadrive</theme>
+    </system>
+    <system>
+        <name>n64</name>
+        <fullname>Nintendo 64</fullname>
+        <path>/roms/games/download/N64</path>
+        <extension>.z64 .Z64 .n64 .N64</extension>
+        <command label="mupen64plus_next">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/mupen64plus_next_libretro.so %ROM%</command>
+        <platform>n64</platform>
+        <theme>n64</theme>
+    </system>
+    <system>
+        <name>neogeo</name>
+        <fullname>Neo Geo</fullname>
+        <path>/roms/games/download/NEOGEO</path>
+        <extension>.zip .ZIP</extension>
+        <command label="fbneo">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/fbneo_libretro.so %ROM%</command>
+        <platform>neogeo</platform>
+        <theme>neogeo</theme>
+    </system>
+    <system>
+        <name>nes</name>
+        <fullname>Nintendo NES / Famicom</fullname>
+        <path>/roms/games/download/NES</path>
+        <extension>.nes .NES .fds .FDS</extension>
+        <command label="nestopia">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/nestopia_libretro.so %ROM%</command>
+        <platform>nes</platform>
+        <theme>nes</theme>
+    </system>
+    <system>
+        <name>pcengine</name>
+        <fullname>PC Engine</fullname>
+        <path>/roms/games/download/PCE</path>
+        <extension>.zip .ZIP</extension>
+        <command label="mednafen_pce_fast">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/mednafen_pce_fast_libretro.so %ROM%</command>
+        <platform>pcengine</platform>
+        <theme>pcengine</theme>
+    </system>
+    <system>
+        <name>psx</name>
+        <fullname>Sony PlayStation</fullname>
+        <path>/roms/games/download/PS</path>
+        <extension>.pbp .PBP .chd .CHD .img .IMG</extension>
+        <command label="pcsx_rearmed">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/pcsx_rearmed_libretro.so %ROM%</command>
+        <platform>psx</platform>
+        <theme>psx</theme>
+    </system>
+    <system>
+        <name>psp</name>
+        <fullname>PlayStation Portable</fullname>
+        <path>/roms/games/download/PSP</path>
+        <extension>.iso .ISO</extension>
+        <command label="ppsspp">/usr/local/bin/a20-ppsspp %ROM%</command>
+        <platform>psp</platform>
+        <theme>psp</theme>
+    </system>
+    <system>
+        <name>snes</name>
+        <fullname>Super Nintendo</fullname>
+        <path>/roms/games/download/SNES</path>
+        <extension>.zip .ZIP</extension>
+        <command label="snes9x">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/snes9x_libretro.so %ROM%</command>
+        <platform>snes</platform>
+        <theme>snes</theme>
+    </system>
+    <system>
+        <name>wonderswancolor</name>
+        <fullname>WonderSwan Color</fullname>
+        <path>/roms/games/download/WSC</path>
+        <extension>.ws .WS .wsc .WSC</extension>
+        <command label="mednafen_wswan">%EMULATOR_RETROARCH% -L /opt/a20/emulation/cores/mednafen_wswan_libretro.so %ROM%</command>
+        <platform>wonderswancolor</platform>
+        <theme>wonderswancolor</theme>
+    </system>
+    <system>
+        <name>a20-switch</name>
+        <fullname>A20 系统</fullname>
+        <path>/home/lordos/ES-DE/a20-switch</path>
+        <extension>.sh</extension>
+        <command label="LordOS">%EMULATOR_OS-SHELL% %ROM%</command>
+        <platform>pc</platform>
+        <theme>linear-es-de</theme>
+    </system>
+</systemList>

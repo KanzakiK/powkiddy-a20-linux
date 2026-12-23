@@ -31,6 +31,9 @@ files = [
   { path = "home/lordos/.config/retroarch/config/Flycast/Flycast.opt", sha256 = "8d41b7e9b9cdcb51af57c697816184edc156379d68009e8a0a8f8e2b711beefe" },
   { path = "home/lordos/.config/retroarch/config/Mupen64Plus-Next/Mupen64Plus-Next.opt", sha256 = "7895f13c565a259d4777b527ecd981cab127bcfce52488cb70a84ab9e88a9cb4" },
   { path = "home/lordos/.config/retroarch/config/PPSSPP/PPSSPP.opt", sha256 = "c4965142fa726cb5854b25efc8fed6465b3bdebc325cdf03a1182d68ae5258d0" },
+  { path = "home/lordos/ES-DE/custom_systems/es_systems.xml", sha256 = "e71392cd99db291456ffc4829c69ecb352a487b231d47b3d2a9f732ce1dfdb66" },
+  { path = "home/lordos/ES-DE/settings/es_settings.xml", sha256 = "85ddf271b4422c28e0d1f87d63bce121cc934d01955a0f138046520c53599f38" },
+  { path = "home/lordos/ES-DE/a20-switch/switch-to-lordos.sh", sha256 = "b89bf20dc9155ffa6d8ef0c8c94ed0fe81cf454c7d0b37d8cb48d2824d40ec6e", mode = "0755" },
 ]
 excluded_package_owned = [
   "etc/pipewire/pipewire-pulse.conf.d/lordos-no-modules.conf",
