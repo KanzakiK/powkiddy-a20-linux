@@ -1,0 +1,6 @@
+id = "a20-display"
+drm_switch = { source = "platform/display/drm-switch", install = "/usr/local/sbin/a20-drm-switch", runtime_sha256 = "9358c37274e6a9e14b630f36f989583ec9c67f3b6cafeac1d9e3de78641c0da6", verified_rebuild_sha256 = "9358c37274e6a9e14b630f36f989583ec9c67f3b6cafeac1d9e3de78641c0da6", verified_identical = true }
+kms_splash = { source = "platform/display/kms-splash", install = "/usr/local/sbin/a20-kms-splash", runtime_sha256 = "8b02ac96150920dee6feeda325c470a08032b16ad0c7726b93387e3d0110c1e6", verified_rebuild_sha256 = "21445deba988d0dce6fd1085ff0a762f6e6ea3bd8f805dc52d85283fa28c7c18", runtime_regression_pending = true }
+excluded_obsolete = [
+  "a20-boot-switch.sh: references the superseded kernels and pre-marker boot flow",
+]
