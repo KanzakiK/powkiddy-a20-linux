@@ -1,0 +1,13 @@
+[Unit]
+Description=A20 uinput injection server (keyboard/mouse over TCP 24801)
+After=network.target
+[Service]
+Type=simple
+ExecStartPre=/bin/sh -c "chgrp input /dev/uinput; chmod 0660 /dev/uinput"
+ExecStart=/usr/bin/python3 /usr/local/sbin/a20-uinput-server.py 24801
+Restart=always
+RestartSec=2
+StandardOutput=journal
+StandardError=journal
+[Install]
+WantedBy=multi-user.target

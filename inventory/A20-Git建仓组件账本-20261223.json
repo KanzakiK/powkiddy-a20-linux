@@ -249,10 +249,10 @@
       "power_overlay_path": "platform/power-overlay",
       "power_overlay_verified_rebuild_sha256": "4ac00cbefdfc0f256e7d9d94efaf4913a45502e29c885eb71d7b2dcd1c8bae24",
       "unresolved": [
-        "current installed a20-gamepad-std.py source mismatch",
         "board-only wrapper sources",
         "rootfs overlay extraction"
       ],
+      "input_repository_path": "platform/input",
       "status": "B",
       "git_action": "platform/"
     },

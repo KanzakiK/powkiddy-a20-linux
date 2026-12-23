@@ -1,0 +1,17 @@
+[Unit]
+Description=A20 standard gamepad (keymapA + stick, single uinput)
+After=systemd-modules-load.service systemd-udev-trigger.service
+Wants=systemd-modules-load.service
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/timeout 5 /bin/sh -c 'while [ ! -e /dev/uinput ]; do sleep 0.1; done'
+ExecStartPre=/bin/sh -c 'chgrp input /dev/uinput; chmod 0660 /dev/uinput'
+ExecStart=/usr/bin/python3 /usr/local/sbin/a20-gamepad-std.py
+Restart=always
+RestartSec=2
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

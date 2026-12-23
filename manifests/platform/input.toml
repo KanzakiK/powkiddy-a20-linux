@@ -1,0 +1,15 @@
+id = "a20-input"
+source_dir = "platform/input"
+files = [
+  { source = "platform/input/a20-gamepad-std.py", install = "/usr/local/sbin/a20-gamepad-std.py", sha256 = "eeb337e5118e7f6afd9c21b370e833ad2343b15ad71a30fbf5e9d79a3c691b26", active = true },
+  { source = "platform/input/a20-gamepad-daemon.py", install = "/usr/local/sbin/a20-gamepad-daemon.py", sha256 = "27e083c1a283f18ff2f535724c6c3095cb8566786c59b22d1f95ef308039a5ac", active = false },
+  { source = "platform/input/a20-uinput-server.py", install = "/usr/local/sbin/a20-uinput-server.py", sha256 = "c01d59b1c740016e902a7264444e837edd8247815f369c0bd52d0af15a4953de", active = true },
+]
+services = [
+  { source = "platform/services/a20-gamepad.service", install = "/etc/systemd/system/a20-gamepad.service", sha256 = "c1db853790be2f7c582a93768b193104b49b8270c97fbfb468d1ef255e4453d2" },
+  { source = "platform/services/a20-uinput.service", install = "/etc/systemd/system/a20-uinput.service", sha256 = "159937a72c844d6914cb6d2a8c905276f58184762e746de04d2849f89f3626e0" },
+]
+udev_rules = [
+  { source = "platform/rootfs-overlay/etc/udev/rules.d/99-a20-uinput.rules", install = "/etc/udev/rules.d/99-a20-uinput.rules", sha256 = "c3dbae978f86d0ecbeaf4483a2e83906b763276256b9a3e291f3f8957feefeec" },
+  { source = "platform/rootfs-overlay/etc/udev/rules.d/99-a20-keys.rules", install = "/etc/udev/rules.d/99-a20-keys.rules", sha256 = "8f2fa1233c7be2785ee30b0acd1fd9fbf3e420001e8289b7d82fcecb4e089a38" },
+]

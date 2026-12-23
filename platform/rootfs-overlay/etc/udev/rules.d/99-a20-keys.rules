@@ -1,0 +1,10 @@
+# A20: gpio-keys-polled / adc-keys have only a few keys, so udev's
+# keyboard heuristic (60-keyboard.rules) does not tag them ID_INPUT_KEYBOARD.
+# Without that tag libinput (and therefore the Wayland compositor) ignores
+# them entirely, so the gamepad buttons never reach any application.
+# Force the tag on for our two built-in key devices.
+ACTION=="add|change", KERNEL=="event*", SUBSYSTEM=="input", \
+  ATTRS{name}=="gpio-keys-polled", ENV{ID_INPUT_KEYBOARD}="1", ENV{ID_INPUT_KEY}="1"
+
+ACTION=="add|change", KERNEL=="event*", SUBSYSTEM=="input", \
+  ATTRS{name}=="adc-keys", ENV{ID_INPUT_KEYBOARD}="1", ENV{ID_INPUT_KEY}="1"
