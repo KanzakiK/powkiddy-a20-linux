@@ -784,6 +784,14 @@
     "download_fallback": "build/fetch-prebuilt-cores.sh uses curl with GH_TOKEN/GITHUB_TOKEN or WSL gh release download",
     "verified_in_fresh_cache": true
   },
+  "clean_clone_verification": {
+    "clone_source": "local superproject at abe1fa9-equivalent remote main",
+    "init_submodules": true,
+    "check_components": true,
+    "prebuilt_cores_downloaded_with_empty_cache": true,
+    "build_all_full_run": false,
+    "note": "Clean clone submodule initialization, pinned commit/patch checks, and private Release core download verified in WSL; full build-all run remains pending."
+  },
   "blockers": [
     "Verify a fresh image boot on physical A20 hardware separately without overwriting the working baseline",
     "Run the Android provisioning dry-run on the stock Android baseline and separately authorize any eMMC write",
