@@ -10,3 +10,10 @@ runtime_artifact = "/opt/a20/emulation/cores/pcsx_rearmed_libretro.so"
 runtime_sha256 = "16f6a1d56bc8aeececf5cafe86bf0fe1a554e47abe5a9c32f062b44429bc2ff9"
 library_version = "r26l-178-ge18c574"
 source_provenance = "Recovered from the core's embedded release string; board binary was built with Ubuntu GCC 12.4."
+
+[verified_build]
+script = "build/build-pcsx-rearmed.sh"
+artifact_sha256 = "e5874a0da6cc8ffdd9f9e23f2bd77a12242fd3046f9f2e140126c14b665f6621"
+bit_exact_to_board = false
+library_version = "r26l-178-ge18c574"
+compiler_comment = "GCC: (Debian 14.2.0-19) 14.2.0"
