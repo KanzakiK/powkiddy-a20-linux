@@ -1,0 +1,46 @@
+# Curated A20 superproject: private workbench, raw evidence and vendor assets stay local.
+/AGENTS.md
+/.a20bootdbg/
+/.workbuddy/
+/archive/
+/backups/
+/dtb-work/
+/lordos-build-v0810/
+/lordos-src-check/
+/pcbuild/
+/snapshots/
+/tools/
+
+# Existing internal docs are backed up separately; track only reviewed repo docs.
+/docs/*
+!/docs/repository/
+!/docs/repository/**
+
+# Generated output and large artifacts never enter ordinary Git.
+/out/
+/dist/
+/artifacts/
+*.img
+*.img.gz
+*.img.zst
+*.iso
+*.bin
+*.zip
+*.tar
+*.tar.gz
+*.tar.zst
+*.7z
+*.apk
+*.so
+*.ko
+
+# Local and machine-specific files.
+.env
+.env.*
+*.local
+*.log
+*.tmp
+*.swp
+Thumbs.db
+desktop.ini
+/NUL

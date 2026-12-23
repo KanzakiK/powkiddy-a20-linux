@@ -1,0 +1,441 @@
+{
+  "schema_version": 1,
+  "captured_at": "2026-12-23",
+  "scope": {
+    "project": "Powkiddy A20 Linux integration",
+    "purpose": "Git repository and reproducible build inventory",
+    "not_current_runtime_config": true
+  },
+  "environments": {
+    "windows_workspace": {
+      "path": "D:\\WanJi\\A20",
+      "git_repository": false,
+      "backups_gib": 44.55,
+      "dtb_work_gib": 3.05,
+      "role": ["docs", "evidence", "component_sources", "raw_backups", "deployment_tools"]
+    },
+    "wsl": {
+      "distro": "Ubuntu 26.04 LTS",
+      "kernel_tree": "/home/liufe/kbuild/k618src",
+      "kernel_tree_has_git": false,
+      "uboot_tree": "/home/liufe/a20-uboot/u-boot",
+      "toolchain": {
+        "aarch64_gcc": "15.2.0",
+        "binutils": "2.46",
+        "meson": "1.10.1",
+        "ninja": "1.13.2",
+        "cmake": "4.3.4"
+      }
+    },
+    "board": {
+      "os": "Armbian OS 26.11.0 trixie",
+      "debian": "13.8",
+      "kernel": "6.18.66-ophub #12",
+      "arch": "arm64",
+      "active_services": [
+        "a20-stated",
+        "a20-gamepad",
+        "a20-uinput",
+        "a20-cpufreq-schedutil",
+        "a20-zram",
+        "lordos"
+      ]
+    }
+  },
+  "components": [
+    {
+      "id": "linux",
+      "kind": "modified_upstream",
+      "upstream": {
+        "url": "https://github.com/unifreq/linux-6.18.y",
+        "base": "dbd1e250eb6e6ed0b6bf6c257533c746208b7898",
+        "version": "6.18.66"
+      },
+      "authority": "wsl:/home/liufe/kbuild/k618src",
+      "delta": {
+        "modified_tracked_files": 14,
+        "insertions": 786,
+        "deletions": 33,
+        "untracked_source": ["build-a20-image.sh"],
+        "full_patch": null
+      },
+      "runtime": {
+        "path": "/roms/zImage-6.18.66-osd2-n12-vblank-fix",
+        "sha256": "066686ddb52c0871155af32bca0b28c59f359d2d7493becc89706bb0d6bbb840",
+        "matches_wsl_image": true
+      },
+      "status": "B",
+      "git_action": "upstream submodule plus generated patch series"
+    },
+    {
+      "id": "a20-dts",
+      "kind": "platform_config",
+      "upstream": {
+        "derived_from": "meson-sm1 VIM3L/mainline DTS"
+      },
+      "authority": "D:\\WanJi\\A20\\dtb-work\\a20-cpu-opp-20261222\\meson-sm1-a20-min-cpuopp-max18-20261222.dts",
+      "delta": {
+        "source_sha256": "b13f8c3798d14451cf76c153c31604656c48c295912062968f41e13f11edf03e",
+        "runtime_dtb_sha256": "80aad639bcbd64e2d6f287a67d75bf6b5e339b035a8abb3fa97071be1bbc2c9f"
+      },
+      "status": "A",
+      "git_action": "configs/dts"
+    },
+    {
+      "id": "u-boot",
+      "kind": "modified_upstream",
+      "upstream": {
+        "url": "https://github.com/u-boot/u-boot",
+        "base": "840658b093976390e9537724f802281c9c8439f5",
+        "version": "v2021.07"
+      },
+      "authority": "wsl:/home/liufe/a20-uboot/u-boot",
+      "delta": {
+        "modified_files": 8,
+        "insertions": 226,
+        "deletions": 8,
+        "added_source_files": [
+          "arch/arm/dts/meson-sm1-powkiddy-a20.dts",
+          "arch/arm/dts/meson-sm1-powkiddy-a20-u-boot.dtsi",
+          "configs/a20menu_defconfig"
+        ],
+        "full_patch": "dtb-work/A20-U-Boot-v13-full-20261222.patch",
+        "patch_sha256": "f36011c9d0aa19c350d8400226a0aaf418c5913cb6a9232b874fd742dcb61dae",
+        "reverse_check_on_wsl": true
+      },
+      "runtime": {
+        "padded_md5": "38760a3e54f607f901e09f5778a033d3",
+        "sha256": "a071f4491c3436fff1d9525510f0c5b3c640602c162900a712a7b63e6bab5279",
+        "reproducibility_note": "Rebuild changes embedded build timestamp; fix SOURCE_DATE_EPOCH"
+      },
+      "status": "A",
+      "git_action": "upstream submodule plus v13 patch series"
+    },
+    {
+      "id": "a20-axp209-psy",
+      "kind": "first_party_kernel_module",
+      "authority": "dtb-work/a20-axp209-psy.c",
+      "delta": {
+        "source_sha256": "3fa37958286704cae25647f433de6bcfc3f7157ede39e49149c25988292fe462"
+      },
+      "runtime": {
+        "path": "/lib/modules/6.18.66-ophub/updates/a20-axp209-psy.ko",
+        "sha256": "c4a831654ef116e9ca7197085aead10ad5ba0cd4f155afe1cf9a0c22253c82ed"
+      },
+      "status": "B",
+      "git_action": "platform/kernel-modules"
+    },
+    {
+      "id": "a20-spk-ctl",
+      "kind": "first_party_kernel_module",
+      "authority": "dtb-work/a20-spk-ctl.c",
+      "delta": {
+        "source_sha256": "60e19a237fafa4fca0ca5fd75a9e584fc05ea87af2c2ff325448ca73f748f244"
+      },
+      "runtime": {
+        "path": "/lib/modules/6.18.66-ophub/updates/a20-spk-ctl.ko",
+        "sha256": "808a808da2b1596cbf1341e1e0780d28876ae49439c2a77a2c4c913c80bd131f"
+      },
+      "status": "B",
+      "git_action": "platform/kernel-modules"
+    },
+    {
+      "id": "meson-sm1-codecs",
+      "kind": "modified_upstream",
+      "upstream": {
+        "url": "https://github.com/ray38080289/meson-sm1-codecs",
+        "base": "eb7a44464af1c7793f793698e309abe4e6ad82da"
+      },
+      "authority": "board:/root/codecs",
+      "delta": {
+        "modified_files": [
+          "vdec/vdec.h",
+          "venc-h264/venc_v4l2.c",
+          "venc-hevc/venc_v4l2.c"
+        ],
+        "untracked_files": ["link-ko.sh", "patch612.py", "patch612b.py"]
+      },
+      "status": "B",
+      "git_action": "upstream submodule plus patches"
+    },
+    {
+      "id": "env-android-guard",
+      "kind": "first_party_boot_integration",
+      "authority": [
+        "tools/deploy/patch-a20-env.py",
+        "dtb-work/a20-env-guard",
+        "tools/handheld/powkiddy_a20_toolkit"
+      ],
+      "delta": {
+        "protocol": ["eMMC chain bootcmd", "marker 0x42", "marker 0x43", "ANDROID vendor env guard"]
+      },
+      "status": "B",
+      "git_action": "platform/boot-env; exclude env-chain-64k.bin and raw devices"
+    },
+    {
+      "id": "armbian-base",
+      "kind": "external_build_dependency",
+      "upstream": {
+        "url": "https://github.com/armbian/build.git",
+        "base": "1da9bd5",
+        "version": "Armbian OS 26.11.0 trixie"
+      },
+      "status": "D",
+      "git_action": "pinned submodule or container base plus package manifests"
+    },
+    {
+      "id": "a20-platform-userspace",
+      "kind": "first_party_platform",
+      "authority": [
+        "dtb-work/a20-stated.py",
+        "dtb-work/a20-state",
+        "dtb-work/power-overlay/a20-power-overlay.c",
+        "dtb-work/m6-build/a20-gadget-init.sh",
+        "tools/board"
+      ],
+      "verified_matches": [
+        {
+          "name": "a20-stated",
+          "sha256": "0d6a339ad773feb8551d70c8baa6b95d542de1a63f48a27c0032a7589dd79966"
+        },
+        {
+          "name": "a20-state",
+          "sha256": "8ec6d529878e5b3f85b3db81e7888adea1f20a4b1e6a5c6cd4fe0b37a156b0a5"
+        },
+        {
+          "name": "a20-gadget-init.sh",
+          "sha256": "5bd2e8ba888fb02fafe750e72f01bc69b81fb50f8ebf0371bc030a79bae26f48"
+        },
+        {
+          "name": "a20-cpufreq-schedutil",
+          "sha256": "6a4c7c2b6c28e999c232489d8bdab674616ccf93191a1809e46a29aea2797883"
+        }
+      ],
+      "unresolved": [
+        "current installed a20-gamepad-std.py source mismatch",
+        "board-only wrapper sources",
+        "rootfs overlay extraction"
+      ],
+      "status": "B",
+      "git_action": "platform/"
+    },
+    {
+      "id": "lordos",
+      "kind": "modified_upstream",
+      "upstream": {
+        "url": "https://github.com/lordbasex/LordOS.git",
+        "tag": "v0.8.10-beta",
+        "base": "96d909e"
+      },
+      "delta": {
+        "patches": [
+          {
+            "path": "dtb-work/a20-lordos-0.8.10-autologin-ui.patch",
+            "sha256": "dd3d718f144ee0c0e2f8ab868203b6241a16be46917f91e9ce9b704f3983ea2e",
+            "apply_check_on_tag": true
+          },
+          {
+            "path": "dtb-work/a20-lordos-0.8.10-a20-volume.patch",
+            "sha256": "f3759b6b7c2f359a49eb731305b0b183d66f82ebb73b8ad7cb5df584ecbbd266",
+            "apply_check_on_tag": true
+          },
+          {
+            "path": "dtb-work/a20-lordos-0.8.10-hot-display-head.patch",
+            "sha256": "09db602302d07a28516b0b644cb51592414aa6cac49150902e4ef9a84c824c4f",
+            "apply_check_on_tag": true
+          }
+        ],
+        "build_flags": ["RELEASE=1", "SESSIOND=0", "GPU=1"]
+      },
+      "runtime": {
+        "lord_server_sha256": "7dade0cde49dfebd1d80044c2836f87da438454cd7c8d329145aca0c4497b5f1"
+      },
+      "status": "A",
+      "git_action": "upstream submodule plus patch series"
+    },
+    {
+      "id": "cage",
+      "kind": "modified_upstream",
+      "upstream": {
+        "url": "https://github.com/cage-kiosk/cage.git",
+        "base": "e128a9f2511644529fa47701a7147d65d9920488",
+        "version": "0.2.0"
+      },
+      "authority": "board:/root/a20-cage-src-20261221",
+      "delta": {
+        "meaningful_modified_files": 6,
+        "insertions": 156,
+        "deletions": 21,
+        "line_ending_noise": true
+      },
+      "runtime": {
+        "path": "/usr/local/bin/cage-a20",
+        "sha256": "30388a29a9fdfe0a2d43774f9d99216445a255ed56c197a40e975e99225cf1f9"
+      },
+      "status": "B",
+      "git_action": "upstream submodule plus normalized LF patch series"
+    },
+    {
+      "id": "es-de",
+      "kind": "modified_upstream",
+      "upstream": {
+        "url": "https://git.es-de.org/application/es-de-frontend.git",
+        "base": "50e4b600ae533d772bae3ff880d11a09b05dbe84",
+        "version": "3.5.0"
+      },
+      "authority": "D:\\WanJi\\A20\\dtb-work\\es-de-v3.5.0",
+      "delta": {
+        "modified_files": 11,
+        "insertions": 283,
+        "deletions": 7
+      },
+      "runtime": {
+        "path": "/opt/a20/es-de/es-de",
+        "sha256": "11d8bbeb12d93263676ce4ab7584a5014f50c4ee7f9f3665b3a5ac98da7afdc1"
+      },
+      "status": "B",
+      "git_action": "upstream submodule plus consolidated patch series"
+    },
+    {
+      "id": "retroarch",
+      "kind": "modified_upstream",
+      "upstream": {
+        "url": "https://github.com/libretro/RetroArch.git",
+        "base": "f726f0955afe9a7dd56977fd43a67c05c09e7512"
+      },
+      "authority": "board:/root/retroarch-gles3-src",
+      "delta": {
+        "modified_files": ["gfx/drivers_context/sdl2_gl_ctx.c"]
+      },
+      "runtime": {
+        "path": "/opt/a20/retroarch-gles3/bin/retroarch",
+        "sha256": "72a8b381ef98ea0f86a081a4ed6cc3e27f85cbb5ccf5921abc95d6b75d63cfe3"
+      },
+      "status": "B",
+      "git_action": "upstream submodule plus patch and config templates"
+    },
+    {
+      "id": "flycast",
+      "kind": "modified_upstream",
+      "upstream": {
+        "url": "https://github.com/flyinghead/flycast.git",
+        "base": "ec8e7148994762bc5f6778add4f460558a19c96a"
+      },
+      "authority": "board:/root/flycast-gles-src",
+      "delta": {
+        "modified_files": [
+          "core/deps/libretro-common/glsm/glsm.c",
+          "core/sdl/sdl_gamepad.cpp"
+        ],
+        "saved_partial_patch": "dtb-work/a20-flycast-gles3-context.patch"
+      },
+      "runtime": {
+        "standalone_sha256": "423ddae0d3795d8bab58adb72fadc520aa11411e8cd093a8696b2ef07825929e",
+        "core_sha256": "b1fdef7bd0907a9ceefa02ed2ccfa49a7cd1d10162bd8fa660875b2a978cb46e"
+      },
+      "status": "B",
+      "git_action": "upstream submodule plus complete patch"
+    },
+    {
+      "id": "ppsspp",
+      "kind": "build_only_upstream",
+      "upstream": {
+        "url": "https://github.com/hrydgard/ppsspp.git",
+        "base": "fa50bb1976065c4f8b1b47af227d367fe9771555",
+        "version": "v1.20.4"
+      },
+      "authority": "board:/root/ppsspp-gles-src",
+      "delta": {
+        "source_dirty": false,
+        "build_only": true,
+        "launcher_flag": "--graphics=opengl"
+      },
+      "runtime": {
+        "standalone_sha256": "eee8dd5c56e3418bcfd4f137a841bbff4ab5e0e01e5feb66fb1ce4bd44375222",
+        "core_sha256": "2d91b6bbe66b9195d441424e52e4c24d6de9b6e9e7ba2cf26c983a93b9803f97"
+      },
+      "status": "B",
+      "git_action": "upstream submodule plus build recipe and wrapper"
+    },
+    {
+      "id": "mupen64plus-next",
+      "kind": "modified_upstream",
+      "upstream": {
+        "url": "https://github.com/libretro/mupen64plus-libretro-nx.git",
+        "base": "8623e490a8773fcb6c10f424cebbdb0ac44e88ea"
+      },
+      "authority": "board:/root/mupen64plus-next-src",
+      "delta": {
+        "modified_files": ["mupen64plus-rsp-paraLLEl/rsp_disasm.hpp"]
+      },
+      "runtime": {
+        "path": "/opt/a20/emulation/cores/mupen64plus_next_libretro.so",
+        "sha256": "91361f1e208856b08d0a3d3098fc076ca0b9a2892888cf9b8eec3ee170600b80",
+        "matches_board_source_binary": true
+      },
+      "status": "B",
+      "git_action": "upstream submodule plus patch and build recipe"
+    },
+    {
+      "id": "prebuilt-libretro-cores",
+      "kind": "unresolved_binary_dependency",
+      "members": [
+        "fbneo_libretro.so",
+        "mednafen_pce_fast_libretro.so",
+        "parallel_n64_libretro.so",
+        "pcsx_rearmed_libretro.so"
+      ],
+      "authority": "dtb-work/es-cores-aarch64 partial archives only",
+      "status": "C",
+      "git_action": "pin binary hashes until source provenance recovered"
+    },
+    {
+      "id": "wiliwili",
+      "kind": "application_layer",
+      "upstreams": [
+        {
+          "url": "https://github.com/neversharkkk/wiliwili-knulli.git",
+          "base": "848b12142e732a6b738a57a2cfb4b243faac2fc5"
+        },
+        {
+          "url": "https://github.com/Windstarry/wiliwili_for_aarch64.git",
+          "base": "7a5b53567dbc9b8c069c652a85287df5c7aeed37"
+        }
+      ],
+      "runtime": {
+        "binary": "/opt/wiliwili-sdl2kms/wiliwili",
+        "wrapper": "/usr/local/bin/wiliwili-sdl2kms",
+        "wrapper_declares_draft": true
+      },
+      "status": "B",
+      "git_action": "defer from core build closure; integrate later as application layer"
+    },
+    {
+      "id": "private-assets",
+      "kind": "excluded_private",
+      "members": [
+        "Android partition images",
+        "32 GiB rootfs image",
+        "ROMs and BIOS",
+        "device env-chain binary and full env dumps",
+        "vendor firmware",
+        "APKs and unverified proprietary tools",
+        "logs containing personal/device data"
+      ],
+      "status": "E",
+      "git_action": "encrypted private backup only"
+    }
+  ],
+  "blockers": [
+    "Generate canonical Linux 6.18.66-ophub patch series from WSL tree",
+    "Import active DTS as a first-class config with build/hash verification",
+    "Recover current board a20-gamepad-std.py and board-only wrapper sources",
+    "Consolidate ES-DE and Cage patches; export Flycast, Mupen and RetroArch patches",
+    "Archive codecs scripts and separate production from experimental modules",
+    "Make U-Boot builds reproducible with fixed SOURCE_DATE_EPOCH",
+    "Establish provenance for prebuilt libretro cores",
+    "Capture complete dpkg package and toolchain manifests",
+    "Decide scope for Wiliwili, MusicBox and YesPlayMusic",
+    "Finalize licensing and public/private boundary"
+  ]
+}
