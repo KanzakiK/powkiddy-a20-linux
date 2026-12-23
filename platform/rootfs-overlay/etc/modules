@@ -1,3 +1,6 @@
-# Load the mainline Broadcom Bluetooth UART transport on A20.
+# /etc/modules is obsolete and has been replaced by /etc/modules-load.d/.
+# Please see modules-load.d(5) and modprobe.d(5) for details.
+#
+# Updating this file still works, but it is undocumented and unsupported.
 hci_uart
 btbcm

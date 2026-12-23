@@ -62,6 +62,10 @@ chmod 0755 "$TARGET/etc/rc.local" \
 mkdir -p "$TARGET/usr/lib/firmware/brcm"
 install_tree_files "$REPO_ROOT/platform/firmware/brcm" \
     "$TARGET/usr/lib/firmware/brcm" 0644
+for suffix in bin clm_blob txt; do
+    ln -sfn "brcmfmac43456-sdio.$suffix" \
+        "$TARGET/usr/lib/firmware/brcm/brcmfmac43456-sdio.khadas,vim3l.$suffix"
+done
 for file in \
     armbian-led-state-restore.sh \
     armbian-led-state-save.sh \
@@ -111,7 +115,11 @@ done
 install_tree_files "$REPO_ROOT/platform/power-overlay/assets" \
     "$TARGET/usr/local/share/a20-power-overlay" 0644
 
-if [ -n "${A20_AUTHORIZED_KEYS_FILE:-}" ] && [ -f "$A20_AUTHORIZED_KEYS_FILE" ]; then
+if [ -n "${A20_AUTHORIZED_KEYS_FILE:-}" ]; then
+    if [ ! -f "$A20_AUTHORIZED_KEYS_FILE" ]; then
+        echo "A20_AUTHORIZED_KEYS_FILE not found: $A20_AUTHORIZED_KEYS_FILE" >&2
+        exit 1
+    fi
     install -m 0600 "$A20_AUTHORIZED_KEYS_FILE" "$TARGET/root/.ssh/authorized_keys"
     install -m 0600 "$A20_AUTHORIZED_KEYS_FILE" "$TARGET/home/lordos/.ssh/authorized_keys"
 fi

@@ -318,6 +318,11 @@
           "/etc/modules",
           "/etc/modules-load.d/uinput.conf",
           "/etc/modules-load.d/ophub-load-list.conf",
+          "/etc/os-release",
+          "/etc/armbian-release",
+          "/etc/armbian-image-release",
+          "/etc/ophub-release",
+          "/etc/armbian.txt",
           "/etc/udev/rules.d/10-wifi-disable-powermanagement.rules",
           "/etc/udev/rules.d/99-amvenc.rules",
           "/etc/udev/rules.d/99-armbian-serial-getty.rules",
@@ -339,6 +344,11 @@
           "systemd-networkd-wait-online.service"
         ],
         "disabled_units": ["e2scrub_reap.service", "smartmontools.service"]
+      },
+      "first_boot_access": {
+        "ssh_public_key_injection_env": "A20_AUTHORIZED_KEYS_FILE",
+        "hardware_uart_getty": "serial-getty@ttyAML0.service",
+        "no_private_keys_in_repo": true
       },
       "in_repository": true,
       "repository_path": "platform/supervisor",

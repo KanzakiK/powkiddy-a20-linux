@@ -47,10 +47,20 @@ for path in \
     /usr/lib/systemd/system/armbian-console-loglevel.service \
     /etc/rc.local \
     /etc/custom_service/start_service.sh \
+    /etc/armbian-release \
+    /etc/armbian-image-release \
+    /etc/ophub-release \
+    /etc/armbian.txt \
     /home/lordos/.local/share/applications/a20-switch-es.desktop
 do
     check_file "$path"
 done
+
+grep -q '^ARMBIAN_PRETTY_NAME="Armbian OS 26.11.0 trixie"' \
+    "$ROOTFS_DIR/etc/os-release" || {
+    printf 'rootfs os-release does not match the Armbian baseline\n' >&2
+    exit 1
+}
 
 owner_mode=$(stat -c '%U:%G %a' \
     "$ROOTFS_DIR/etc/profile.d/a20-panvk.sh")
@@ -72,6 +82,13 @@ check_sha256 /usr/lib/firmware/brcm/brcmfmac43456-sdio.amlogic,sm1.txt \
     a3212980b2b4f16c4ea99db1089df8fa569cd0214c562114d9948b26b1751927
 check_sha256 /usr/lib/firmware/brcm/brcmfmac43456-sdio.bin \
     ddf83f2100885b166be52d21c8966db164fdd4e1d816aca2acc67ee9cc28d726
+for suffix in bin clm_blob txt; do
+    link="$ROOTFS_DIR/usr/lib/firmware/brcm/brcmfmac43456-sdio.khadas,vim3l.$suffix"
+    [ -L "$link" ] || {
+        printf 'missing VIM3L firmware link: %s\n' "$link" >&2
+        exit 1
+    }
+done
 
 groups=$(chroot "$ROOTFS_DIR" id -nG lordos)
 for group in sudo audio video plugdev input kvm render; do
