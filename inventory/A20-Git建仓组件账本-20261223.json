@@ -142,15 +142,20 @@
     {
       "id": "a20-spk-ctl",
       "kind": "first_party_kernel_module",
-      "authority": "dtb-work/a20-spk-ctl.c",
+      "authority": "platform/kernel-modules/a20-spk-ctl/a20-spk-ctl.c",
+      "origin": "dtb-work/a20-spk-ctl.c",
       "delta": {
         "source_sha256": "60e19a237fafa4fca0ca5fd75a9e584fc05ea87af2c2ff325448ca73f748f244"
       },
       "runtime": {
         "path": "/lib/modules/6.18.66-ophub/updates/a20-spk-ctl.ko",
-        "sha256": "808a808da2b1596cbf1341e1e0780d28876ae49439c2a77a2c4c913c80bd131f"
+        "sha256": "808a808da2b1596cbf1341e1e0780d28876ae49439c2a77a2c4c913c80bd131f",
+        "verified_rebuild_sha256": "327423a549a6f4d8d0d14dd35bfcf1c792a79290085ba8430ada27a71bbf5301",
+        "verified_vermagic": "6.18.66-ophub SMP preempt mod_unload aarch64"
       },
-      "status": "B",
+      "in_repository": true,
+      "repository_path": "platform/kernel-modules/a20-spk-ctl",
+      "status": "A",
       "git_action": "platform/kernel-modules"
     },
     {
