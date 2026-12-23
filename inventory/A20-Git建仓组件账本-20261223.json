@@ -243,6 +243,9 @@
           "sha256": "6a4c7c2b6c28e999c232489d8bdab674616ccf93191a1809e46a29aea2797883"
         }
       ],
+      "in_repository": true,
+      "repository_path": "platform/supervisor",
+      "service_path": "platform/services/a20-stated.service",
       "unresolved": [
         "current installed a20-gamepad-std.py source mismatch",
         "board-only wrapper sources",

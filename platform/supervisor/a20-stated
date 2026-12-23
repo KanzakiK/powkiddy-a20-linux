@@ -1,0 +1,3308 @@
+#!/usr/bin/env python3
+"""A20 single-writer state supervisor.
+
+Prototype stage 3: one process owns serialized video/audio/ui reconciliation
+and publishes desired intent plus runtime actual state.
+"""
+
+import argparse
+import fcntl
+import glob
+import hashlib
+import json
+import os
+import pwd
+import re
+import select
+import signal
+import socket
+import stat
+import struct
+import subprocess
+import sys
+import time
+
+VERSION = 3
+NETLINK_KOBJECT_UEVENT = 15
+
+RUN_ROOT = "/run/a20"
+STATE_ROOT = "/run/a20/state"
+LOCK_ROOT = "/run/a20/locks"
+CONTROL_SOCKET = "/run/a20/control.sock"
+UI_SOCKET = "/run/a20/ui.sock"
+LOG_PATH = "/run/a20/a20-stated.log"
+POWER_STATE_PATH = os.path.join(STATE_ROOT, "power.json")
+
+VIDEO_DESIRED_PATH = "/var/lib/a20/video/desired.json"
+KNOWN_HDMI_PATH = "/var/lib/a20/video/known-hdmi.json"
+AUDIO_DESIRED_PATH = "/var/lib/a20/audio/desired.json"
+UI_DESIRED_PATH = "/var/lib/a20/ui/desired.json"
+LEGACY_AUDIO_PATH = "/var/lib/a20/audio-routes.json"
+
+ASOUND_CONF = "/etc/asound.conf"
+ASOUND_BASE = "/etc/a20-audio/asound.conf.base"
+ELD_PATH = "/proc/asound/card0/eld#8"
+GPIO_PATH = "/sys/kernel/debug/gpio"
+PW_RUNTIME = "/run/user/1000"
+DRM_SWITCH = "/usr/local/sbin/a20-drm-switch"
+KMS_SPLASH = "/usr/local/sbin/a20-kms-splash"
+KMS_SPLASH_READY = "/run/a20/kms-splash.ready"
+ES_READY_MARKER = "/run/user/1000/a20-es-ready"
+ES_SERVICE = "a20-es-de.service"
+CAGE_SERVICE = "a20-cage.service"
+LORDOS_SERVICE = "lordos.service"
+AUDIO_USER_SERVICE = "user@1000.service"
+FRONTENDS = ("es", "lordos")
+ES_COMPOSITOR_PATH = "/etc/a20/es-compositor"
+CAGE_ROUTE_PATH = "/run/a20/cage-route"
+ES_EXE = "/opt/a20/es-de/es-de"
+CAGE_EXE = "/usr/local/bin/cage-a20"
+RETROARCH_EXE = "/opt/a20/retroarch-gles3/bin/retroarch"
+POWER_OVERLAY_EXE = "/usr/local/bin/a20-power-overlay"
+POWER_MENU_ITEMS = ("continue", "reboot", "poweroff")
+POWER_OVERLAY_LEASE_S = 1.0
+POWER_OVERLAY_GRACE_S = 2.0
+POWER_MENU_CONFIRM_GUARD_S = 0.15
+POWER_MENU_DEFER_MAX_S = 4.0
+POWER_MENU_STABLE_S = 0.3
+HOT_DSI_GRACE_S = 1.5
+HOT_HDMI_GRACE_S = 1.5
+KNOWN_HDMI_MAX = 16
+
+VIDEO_DEFAULT = {
+    "version": 1,
+    "route_mode": "auto",
+    "preferred_route": "handheld",
+    "hdmi_mode": "prefer_1080p60",
+    "handheld_brightness": 100,
+    "dock_on_connect": True,
+}
+
+AUDIO_DEFAULT = {
+    "version": 1,
+    "mode": "auto",
+    "manual_route": None,
+    "priority": ["headphones", "hdmi", "speaker"],
+    "volumes": {
+        "headphones": {"value": 200, "muted": False},
+        "hdmi": {"value": 200, "muted": False},
+        "speaker": {"value": 255, "muted": False},
+    },
+}
+
+UI_DEFAULT = {
+    "version": 1,
+    "frontend": "es",
+}
+
+ROUTES = {
+    "headphones": {
+        "pcm": "a20_analog",
+        "sink_name": "a20-analog-dmix",
+    },
+    "hdmi": {
+        "pcm": "a20_hdmi",
+        "sink_name": "a20-hdmi-dmix",
+    },
+    "speaker": {
+        "pcm": "a20_analog",
+        "sink_name": "a20-analog-dmix",
+    },
+}
+
+stop_requested = False
+
+
+def on_stop(_signum, _frame):
+    global stop_requested
+    stop_requested = True
+
+
+def now_iso():
+    return time.strftime("%Y-%m-%dT%H:%M:%S%z")
+
+
+def log(message):
+    line = f"{now_iso()} {message}"
+    print(line, flush=True)
+    try:
+        os.makedirs(RUN_ROOT, exist_ok=True)
+        with open(LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+
+
+def read_text(path):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def read_json(path):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def atomic_json(path, data):
+    parent = os.path.dirname(path)
+    os.makedirs(parent, exist_ok=True)
+    tmp = f"{path}.tmp.{os.getpid()}"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except OSError:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def write_text(path, value):
+    try:
+        with open(path, "w", encoding="ascii") as f:
+            f.write(str(value))
+        return True
+    except OSError:
+        return False
+
+
+class FileLock:
+    def __init__(self, name, timeout=8.0):
+        os.makedirs(LOCK_ROOT, exist_ok=True)
+        self.path = os.path.join(LOCK_ROOT, f"{name}.lock")
+        self.timeout = timeout
+        self.fd = None
+
+    def __enter__(self):
+        self.fd = open(self.path, "a+", encoding="ascii")
+        deadline = time.monotonic() + self.timeout
+        while True:
+            try:
+                fcntl.flock(self.fd.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return self
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    self.fd.close()
+                    self.fd = None
+                    raise TimeoutError(f"resource lock timeout: {self.path}")
+                time.sleep(0.05)
+
+    def __exit__(self, _exc_type, _exc, _tb):
+        if self.fd is not None:
+            try:
+                fcntl.flock(self.fd.fileno(), fcntl.LOCK_UN)
+            finally:
+                self.fd.close()
+                self.fd = None
+
+
+def validate_video(raw):
+    result = dict(VIDEO_DEFAULT)
+    if not isinstance(raw, dict) or raw.get("version") != 1:
+        return None
+    result["route_mode"] = str(raw.get("route_mode", "auto"))
+    if result["route_mode"] not in ("auto", "handheld"):
+        result["route_mode"] = "auto"
+    result["preferred_route"] = str(raw.get("preferred_route", "handheld"))
+    if result["preferred_route"] not in ("handheld", "docked"):
+        result["preferred_route"] = "handheld"
+    result["hdmi_mode"] = str(raw.get("hdmi_mode", "prefer_1080p60"))
+    try:
+        brightness = int(raw.get("handheld_brightness", 100))
+    except (TypeError, ValueError):
+        brightness = 100
+    result["handheld_brightness"] = max(1, min(100, brightness))
+    result["dock_on_connect"] = bool(raw.get("dock_on_connect", True))
+    return result
+
+
+def validate_audio(raw):
+    result = json.loads(json.dumps(AUDIO_DEFAULT))
+    if not isinstance(raw, dict) or raw.get("version") != 1:
+        return None
+    mode = str(raw.get("mode", "auto"))
+    result["mode"] = mode if mode == "auto" else "auto"
+    manual = raw.get("manual_route")
+    result["manual_route"] = (
+        manual if manual in ("headphones", "hdmi", "speaker") else None
+    )
+    priority = raw.get("priority")
+    if priority != ["headphones", "hdmi", "speaker"]:
+        priority = list(AUDIO_DEFAULT["priority"])
+    result["priority"] = priority
+    volumes = raw.get("volumes")
+    if isinstance(volumes, dict):
+        for route in ROUTES:
+            item = volumes.get(route)
+            if not isinstance(item, dict):
+                continue
+            try:
+                value = int(item.get("value", result["volumes"][route]["value"]))
+            except (TypeError, ValueError):
+                continue
+            result["volumes"][route] = {
+                "value": max(0, min(255, value)),
+                "muted": bool(item.get("muted", False)),
+            }
+    return result
+
+
+def validate_ui(raw):
+    result = dict(UI_DEFAULT)
+    if not isinstance(raw, dict) or raw.get("version") != 1:
+        return None
+    frontend = raw.get("frontend")
+    if frontend not in FRONTENDS:
+        return None
+    result["frontend"] = frontend
+    return result
+
+
+def load_desired():
+    os.makedirs("/var/lib/a20/video", exist_ok=True)
+    os.makedirs("/var/lib/a20/audio", exist_ok=True)
+    os.makedirs("/var/lib/a20/ui", exist_ok=True)
+
+    raw = read_json(VIDEO_DESIRED_PATH)
+    video = validate_video(raw)
+    if video is None:
+        log("desired_reset domain=video reason=missing_or_invalid")
+        video = dict(VIDEO_DEFAULT)
+    atomic_json(VIDEO_DESIRED_PATH, video)
+
+    raw = read_json(AUDIO_DESIRED_PATH)
+    audio = validate_audio(raw)
+    if audio is None:
+        legacy = read_json(LEGACY_AUDIO_PATH)
+        if isinstance(legacy, dict):
+            migrated = {
+                "version": 1,
+                "mode": "auto",
+                "manual_route": None,
+                "priority": list(AUDIO_DEFAULT["priority"]),
+                "volumes": legacy,
+            }
+            audio = validate_audio(migrated)
+        if audio is None:
+            log("desired_reset domain=audio reason=missing_or_invalid")
+            audio = json.loads(json.dumps(AUDIO_DEFAULT))
+    atomic_json(AUDIO_DESIRED_PATH, audio)
+
+    raw = read_json(UI_DESIRED_PATH)
+    ui = validate_ui(raw)
+    if ui is None:
+        log("desired_reset domain=ui reason=missing_or_invalid")
+        ui = dict(UI_DEFAULT)
+    atomic_json(UI_DESIRED_PATH, ui)
+    return video, audio, ui
+
+
+def load_es_compositor():
+    raw = os.environ.get("A20_ES_COMPOSITOR", "").strip()
+    if not raw:
+        raw = read_text(ES_COMPOSITOR_PATH).strip()
+    if raw not in ("", "kms", "cage"):
+        log(f"es_compositor_invalid value={raw!r} fallback=kms")
+    return "cage" if raw == "cage" else "kms"
+
+
+_SERVICE_ACTIVE_UNITS = (
+    LORDOS_SERVICE,
+    ES_SERVICE,
+    CAGE_SERVICE,
+    AUDIO_USER_SERVICE,
+)
+_SERVICE_ACTIVE_TTL_S = 0.5
+_service_active_cache = {}
+_service_active_cached_at = 0.0
+
+
+def _refresh_service_active_cache():
+    global _service_active_cache, _service_active_cached_at
+    try:
+        result = subprocess.run(
+            ["systemctl", "is-active", *_SERVICE_ACTIVE_UNITS],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=3.0,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        _service_active_cache = {}
+        _service_active_cached_at = time.monotonic()
+        return
+    states = [
+        line.strip() for line in result.stdout.splitlines() if line.strip()
+    ]
+    if len(states) != len(_SERVICE_ACTIVE_UNITS):
+        _service_active_cache = {}
+        _service_active_cached_at = time.monotonic()
+        return
+    _service_active_cache = {
+        unit: state == "active"
+        for unit, state in zip(_SERVICE_ACTIVE_UNITS, states)
+    }
+    _service_active_cached_at = time.monotonic()
+
+
+def service_active(unit, refresh=False):
+    now = time.monotonic()
+    if (
+        refresh
+        or not _service_active_cache
+        or now - _service_active_cached_at >= _SERVICE_ACTIVE_TTL_S
+    ):
+        _refresh_service_active_cache()
+    if unit in _SERVICE_ACTIVE_UNITS and _service_active_cache:
+        return _service_active_cache.get(unit, False)
+    return (
+        subprocess.run(
+            ["systemctl", "is-active", "--quiet", unit],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        ).returncode
+        == 0
+    )
+
+
+def run_command(argv, timeout=20):
+    try:
+        result = subprocess.run(
+            argv,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 124, str(exc)
+    return result.returncode, result.stdout.strip()
+
+
+def run_wp(args, timeout=8):
+    argv = [
+        "runuser",
+        "-u",
+        "lordos",
+        "--",
+        "env",
+        f"XDG_RUNTIME_DIR={PW_RUNTIME}",
+        *args,
+    ]
+    return run_command(argv, timeout=timeout)
+
+
+def run_amixer(args, timeout=5):
+    return run_command(["amixer", "-c", "0", *args], timeout=timeout)
+
+
+def read_proc_args(pid):
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            raw = f.read()
+    except OSError:
+        return []
+    return [x.decode("utf-8", "replace") for x in raw.split(b"\0") if x]
+
+
+def pids_with_executable(path):
+    try:
+        expected = os.stat(path)
+    except OSError:
+        return []
+    pids = []
+    try:
+        names = os.listdir("/proc")
+    except OSError:
+        return pids
+    for name in names:
+        if not name.isdigit():
+            continue
+        try:
+            actual = os.stat(f"/proc/{name}/exe")
+        except OSError:
+            continue
+        if (
+            actual.st_dev == expected.st_dev
+            and actual.st_ino == expected.st_ino
+        ):
+            pids.append(int(name))
+    return sorted(pids)
+
+
+def is_user_compositor(args):
+    if not args or os.path.basename(args[0]) != "lord-server":
+        return False
+    if "--greeter" in args or "--user" not in args:
+        return False
+    try:
+        user = args[args.index("--user") + 1]
+    except (ValueError, IndexError):
+        return False
+    return user != "lordos-greeter"
+
+
+def find_connector(prefix):
+    paths = sorted(glob.glob(f"/sys/class/drm/card*-{prefix}-*"))
+    return paths[0] if paths else None
+
+
+def read_edid_info(path):
+    try:
+        with open(path, "rb") as f:
+            data = f.read(4096)
+    except OSError:
+        return 0, False, ""
+    valid = (
+        len(data) >= 128
+        and data[:8] == b"\x00\xff\xff\xff\xff\xff\xff\x00"
+    )
+    digest = hashlib.sha256(data).hexdigest() if valid else ""
+    return len(data), valid, digest
+
+
+def fbcon_bind_path():
+    for name_path in glob.glob("/sys/class/vtconsole/vtcon*/name"):
+        try:
+            with open(name_path, encoding="ascii", errors="replace") as f:
+                if "frame buffer device" in f.read():
+                    return os.path.join(os.path.dirname(name_path), "bind")
+        except OSError:
+            continue
+    return None
+
+
+def clear_fb0():
+    try:
+        width_height = read_text(
+            "/sys/class/graphics/fb0/virtual_size"
+        ).split(",")
+        stride = int(read_text("/sys/class/graphics/fb0/stride"))
+        height = int(width_height[1])
+        size = stride * height
+        if size <= 0 or size > (64 << 20):
+            return False, f"invalid geometry stride={stride} height={height}"
+        zero = bytes(65536)
+        done = 0
+        with open("/dev/fb0", "r+b", buffering=0) as stream:
+            while done < size:
+                chunk = zero[: min(len(zero), size - done)]
+                written = stream.write(chunk)
+                if not written:
+                    return False, f"short write at {done}/{size}"
+                done += written
+            stream.flush()
+            os.fsync(stream.fileno())
+        return True, str(done)
+    except (OSError, ValueError, IndexError) as exc:
+        return False, str(exc)
+
+
+def stereo(value):
+    return f"{value},{value}"
+
+
+class A20Stated:
+    def __init__(self):
+        self.hdmi = find_connector("HDMI-A")
+        self.dsi = find_connector("DSI")
+        if not self.hdmi or not self.dsi:
+            raise RuntimeError("HDMI/DSI connector not found")
+        self.es_compositor = load_es_compositor()
+        log(f"es_compositor={self.es_compositor}")
+
+        self.video_desired, self.audio_desired, self.ui_desired = load_desired()
+        self.known_hdmi = self.load_known_hdmi()
+        self.saved_brightness = self.read_brightness()
+        self.last_video = self.observe_video()
+
+        self.video_managed = self.enabled_video_route(self.last_video)
+        self.video_target = self.video_managed
+        self.video_candidate = self.desired_video_route(self.last_video)
+        self.video_candidate_since = time.monotonic()
+        self.video_transition_seq = 0
+        self.video_completed = 0
+        self.video_failed = 0
+        self.video_failures = 0
+        self.video_retry_after = 0.0
+        self.video_awaiting_login = False
+        self.video_pending_transition = False
+        self.video_desktop_ready = False
+        self.video_last_error = ""
+        self.video_last_reason = "startup"
+        self.video_last_signature = None
+        self.hdmi_edid_retry_after = 0.0
+        self.hdmi_edid_retry_attempts = 0
+        self.video_transition_active = False
+        self.video_hot_fallback_deadline = 0.0
+        self.video_hot_adopts = 0
+        self.splash_process = None
+        self.splash_route = ""
+        self.splash_started_at = 0.0
+
+        self.ui_state = "STARTING"
+        self.ui_last_error = ""
+        self.ui_transition_seq = 0
+        self.ui_transition_active = False
+        self.ui_failures = 0
+        self.ui_retry_after = 0.0
+        self.ui_crash_times = []
+
+        self.screen_power = "on"
+        self.screen_reason = "startup"
+        self.screen_since = now_iso()
+        self.sleep_profile = "awake"
+        self.sleep_audio_muted = False
+
+        self.menu_open = False
+        self.menu_selected = "continue"
+        self.menu_generation = 0
+        self.menu_session_id = ""
+        self.menu_frontend = ""
+        self.menu_route = ""
+        self.menu_busy = False
+        self.menu_opened_at = 0.0
+        self.pending_power_menu = False
+        self.pending_power_menu_source = ""
+        self.pending_power_menu_since = 0.0
+        self.system_transition = None
+        self.system_last_action = ""
+        self.system_last_error = ""
+        self.system_requested_at = ""
+
+        self.overlay_process = None
+        self.overlay_session_id = ""
+        self.overlay_host = ""
+        self.overlay_lease_until = 0.0
+        self.overlay_sequence = 0
+
+        self.audio_applied = "none"
+        self.audio_candidate = "none"
+        self.audio_candidate_since = time.monotonic()
+        self.audio_retry_after = 0.0
+        self.audio_switches = 0
+        self.audio_snapshot_route = None
+        self.audio_last_error = ""
+        self.audio_applied_sink = ""
+        self.audio_applied_pcm = ""
+        self.audio_pw_pending = False
+        self.audio_headsets = False
+        self.audio_docked_eld = False
+
+        if self.enabled_video_route(self.last_video) == "hdmi":
+            self.remember_hdmi_edid(self.last_video)
+
+        self.server = None
+        self.ui_server = None
+        self.ui_allowed_uids = {0}
+        try:
+            self.ui_allowed_uids.add(pwd.getpwnam("lordos").pw_uid)
+        except KeyError:
+            pass
+        self.netlink = None
+        try:
+            self.netlink = socket.socket(
+                socket.AF_NETLINK, socket.SOCK_DGRAM, NETLINK_KOBJECT_UEVENT
+            )
+            self.netlink.bind((0, 1))
+            self.netlink.setblocking(False)
+            log("uevent_netlink=active")
+        except OSError as exc:
+            log(f"uevent_netlink=unavailable error={exc}")
+            if self.netlink is not None:
+                self.netlink.close()
+                self.netlink = None
+
+    @staticmethod
+    def read_brightness():
+        value = read_text("/sys/class/backlight/backlight/brightness")
+        try:
+            return max(1, int(value))
+        except ValueError:
+            return 100
+
+    @staticmethod
+    def load_known_hdmi():
+        doc = read_json(KNOWN_HDMI_PATH)
+        if not isinstance(doc, dict):
+            return []
+        values = doc.get("edid_sha256")
+        if not isinstance(values, list):
+            return []
+        known = []
+        for value in values:
+            if (
+                isinstance(value, str)
+                and len(value) == 64
+                and re.fullmatch(r"[0-9a-f]{64}", value)
+                and value not in known
+            ):
+                known.append(value)
+        return known[-KNOWN_HDMI_MAX:]
+
+    def remember_hdmi_edid(self, snapshot):
+        digest = snapshot["hdmi"].get("edid_sha256", "")
+        if not digest or digest in self.known_hdmi:
+            return
+        self.known_hdmi.append(digest)
+        self.known_hdmi = self.known_hdmi[-KNOWN_HDMI_MAX:]
+        atomic_json(
+            KNOWN_HDMI_PATH,
+            {
+                "version": 1,
+                "edid_sha256": self.known_hdmi,
+            },
+        )
+        log(
+            f"known_hdmi_add digest={digest[:16]} "
+            f"count={len(self.known_hdmi)}"
+        )
+
+    def hdmi_identity_known(self, snapshot):
+        digest = snapshot["hdmi"].get("edid_sha256", "")
+        return bool(digest) and digest in self.known_hdmi
+
+    def observe_video(self):
+        h_status = read_text(os.path.join(self.hdmi, "status"))
+        h_enabled = read_text(os.path.join(self.hdmi, "enabled"))
+        h_dpms = read_text(os.path.join(self.hdmi, "dpms"))
+        h_modes = [
+            x
+            for x in read_text(os.path.join(self.hdmi, "modes")).splitlines()
+            if x.strip()
+        ]
+        h_edid, h_valid, h_digest = read_edid_info(
+            os.path.join(self.hdmi, "edid")
+        )
+        d_status = read_text(os.path.join(self.dsi, "status"))
+        d_enabled = read_text(os.path.join(self.dsi, "enabled"))
+        d_dpms = read_text(os.path.join(self.dsi, "dpms"))
+        d_modes = [
+            x
+            for x in read_text(os.path.join(self.dsi, "modes")).splitlines()
+            if x.strip()
+        ]
+        eld = read_text(ELD_PATH)
+        return {
+            "time": now_iso(),
+            "monotonic": time.monotonic(),
+            "bl_power": read_text("/sys/class/backlight/backlight/bl_power"),
+            "brightness": read_text(
+                "/sys/class/backlight/backlight/brightness"
+            ),
+            "eld_lpcm": "sad0_coding_type\t[0x1] LPCM" in eld,
+            "hdmi": {
+                "connector": os.path.basename(self.hdmi),
+                "status": h_status,
+                "enabled": h_enabled,
+                "dpms": h_dpms,
+                "edid_bytes": h_edid,
+                "edid_valid": h_valid,
+                "edid_sha256": h_digest,
+                "modes": len(h_modes),
+            },
+            "dsi": {
+                "connector": os.path.basename(self.dsi),
+                "status": d_status,
+                "enabled": d_enabled,
+                "dpms": d_dpms,
+                "modes": len(d_modes),
+            },
+        }
+
+    @staticmethod
+    def desired_video_route(snapshot):
+        h = snapshot["hdmi"]
+        d = snapshot["dsi"]
+        if h["status"] == "connected" and h["edid_valid"]:
+            return "hdmi"
+        if d["status"] == "connected" and d["modes"] > 0:
+            return "dsi"
+        return "none"
+
+    @staticmethod
+    def enabled_video_route(snapshot):
+        h = (
+            snapshot["hdmi"]["enabled"] == "enabled"
+            and snapshot["hdmi"]["dpms"] == "On"
+        )
+        d = (
+            snapshot["dsi"]["enabled"] == "enabled"
+            and snapshot["dsi"]["dpms"] == "On"
+        )
+        if h and not d:
+            return "hdmi"
+        if d and not h:
+            return "dsi"
+        return "none"
+
+    @staticmethod
+    def lordos_monitor_user():
+        status = read_json("/run/lordos/status.json")
+        if not isinstance(status, dict):
+            return ""
+        return str(status.get("monitor", ""))
+
+    @staticmethod
+    def greeter_running():
+        for pid in pids_with_executable(
+            "/usr/lib/lordos/bin/lord-server"
+        ):
+            args = read_proc_args(pid)
+            if "--greeter" in args:
+                return True
+            if "--user" in args:
+                try:
+                    if args[args.index("--user") + 1] == "lordos-greeter":
+                        return True
+                except (ValueError, IndexError):
+                    pass
+        return False
+
+    def user_compositor_pids(self):
+        pids = set()
+        status = read_json("/run/lordos/status.json")
+        if isinstance(status, dict):
+            for session in status.get("sessions", []):
+                try:
+                    pid = int(session.get("pid", 0))
+                except (TypeError, ValueError):
+                    continue
+                if pid > 1 and is_user_compositor(read_proc_args(pid)):
+                    pids.add(pid)
+        try:
+            names = os.listdir("/proc")
+        except OSError:
+            names = []
+        for name in names:
+            if name.isdigit():
+                pid = int(name)
+                if is_user_compositor(read_proc_args(pid)):
+                    pids.add(pid)
+        return sorted(pids)
+
+    @staticmethod
+    def drm_scanout_owner():
+        fb_id = ""
+        for line in read_text(
+            "/sys/kernel/debug/dri/0/state"
+        ).splitlines():
+            stripped = line.strip()
+            if stripped.startswith("crtc["):
+                break
+            if stripped.startswith("fb="):
+                fb_id = stripped.split("=", 1)[1].strip()
+                continue
+            if (
+                stripped.startswith("allocated by =")
+                and fb_id not in ("", "0")
+            ):
+                return stripped.split("=", 1)[1].strip()
+        return ""
+
+    def desktop_ready(self, route, snapshot):
+        if (
+            not service_active(LORDOS_SERVICE)
+            or self.greeter_running()
+            or self.lordos_monitor_user() != "lordos"
+            or self.drm_scanout_owner() != "lord-server"
+        ):
+            return False
+        if route == "hdmi":
+            return (
+                snapshot["hdmi"]["status"] == "connected"
+                and snapshot["hdmi"]["edid_valid"]
+                and snapshot["hdmi"]["enabled"] == "enabled"
+                and snapshot["hdmi"]["dpms"] == "On"
+                and snapshot["dsi"]["enabled"] != "enabled"
+                and snapshot["eld_lpcm"]
+            )
+        if route == "dsi":
+            return (
+                snapshot["dsi"]["enabled"] == "enabled"
+                and snapshot["dsi"]["dpms"] == "On"
+                and snapshot["hdmi"]["enabled"] != "enabled"
+                and snapshot["bl_power"] == "0"
+            )
+        return False
+
+    def es_service_name(self):
+        return CAGE_SERVICE if self.es_compositor == "cage" else ES_SERVICE
+
+    def cage_active(self):
+        return self.es_compositor == "cage" and service_active(CAGE_SERVICE)
+
+    def current_frontend(self):
+        lordos = service_active(LORDOS_SERVICE)
+        expected_es = self.es_service_name()
+        other_es = ES_SERVICE if expected_es == CAGE_SERVICE else CAGE_SERVICE
+        es = service_active(expected_es)
+        wrong_es = service_active(other_es)
+        if lordos and (es or wrong_es):
+            return "both"
+        if lordos:
+            return "lordos"
+        if es and not wrong_es:
+            return "es"
+        return "none"
+
+    @staticmethod
+    def unit_cgroup_procs(unit):
+        rc, group = run_command(
+            ["systemctl", "show", "-p", "ControlGroup", "--value", unit],
+            timeout=4,
+        )
+        if rc != 0 or not group.startswith("/"):
+            return []
+        path = os.path.join("/sys/fs/cgroup", group.lstrip("/"), "cgroup.procs")
+        return [x for x in read_text(path).splitlines() if x.strip()]
+
+    @staticmethod
+    def unit_tasks(unit):
+        rc, value = run_command(
+            ["systemctl", "show", "-p", "TasksCurrent", "--value", unit],
+            timeout=4,
+        )
+        if rc != 0:
+            return -1
+        try:
+            return int(value.strip())
+        except ValueError:
+            return -1
+
+    def es_game_running(self):
+        if self.es_compositor == "cage":
+            return service_active(CAGE_SERVICE) and bool(
+                pids_with_executable(RETROARCH_EXE)
+            )
+        if not service_active(ES_SERVICE):
+            return False
+        return bool(pids_with_executable(RETROARCH_EXE)) or (
+            len(set(self.unit_cgroup_procs(ES_SERVICE))) > 1
+        )
+
+    def es_drm_ready(self):
+        unit = self.es_service_name()
+        if not service_active(unit):
+            return False
+        names = []
+        for line in read_text(
+            "/sys/kernel/debug/dri/0/clients"
+        ).splitlines():
+            parts = line.split()
+            if not parts or parts[0] == "command":
+                continue
+            names.append(parts[0])
+        owner = self.drm_scanout_owner()
+        if self.es_compositor == "cage":
+            return (
+                "cage-a20" in names
+                and owner == "cage-a20"
+                and bool(pids_with_executable(ES_EXE))
+                and bool(self.unit_cgroup_procs(CAGE_SERVICE))
+                and os.path.exists(ES_READY_MARKER)
+            )
+        return (
+            "es-de" in names
+            and owner == "es-de"
+            and bool(self.unit_cgroup_procs(ES_SERVICE))
+        )
+
+    def frontend_ready(self, frontend, route, snapshot):
+        if frontend == "lordos":
+            return self.desktop_ready(route, snapshot)
+        if frontend == "es":
+            return self.route_live(route) and self.es_drm_ready()
+        return False
+
+    def route_live(self, route):
+        snapshot = self.observe_video()
+        if route == "hdmi":
+            return (
+                snapshot["hdmi"]["edid_valid"]
+                and snapshot["hdmi"]["enabled"] == "enabled"
+                and snapshot["hdmi"]["dpms"] == "On"
+                and snapshot["dsi"]["enabled"] != "enabled"
+            )
+        if route == "dsi":
+            return (
+                snapshot["dsi"]["enabled"] == "enabled"
+                and snapshot["dsi"]["dpms"] == "On"
+                and snapshot["hdmi"]["enabled"] != "enabled"
+            )
+        return False
+
+    def wait_service_state(self, want_active, timeout=15, unit=LORDOS_SERVICE):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if service_active(unit, refresh=True) == want_active:
+                return True
+            time.sleep(0.2)
+        return False
+
+    def wait_unit_tasks_empty(self, unit, timeout=8):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if self.unit_tasks(unit) <= 0:
+                return True
+            time.sleep(0.2)
+        return False
+
+    def wait_drm_clients_empty(self, timeout=8):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            lines = [
+                x for x in read_text("/sys/kernel/debug/dri/0/clients").splitlines()
+                if x.strip()
+            ]
+            if len(lines) <= 1:
+                return True
+            time.sleep(0.2)
+        return False
+
+    def wait_user_compositors_gone(self, timeout=12):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if not self.user_compositor_pids():
+                return True
+            time.sleep(0.2)
+        return False
+
+    def stop_lordos_completely(self):
+        pids = self.user_compositor_pids()
+        if pids:
+            log(f"user_session_stop pids={','.join(str(x) for x in pids)}")
+            for pid in pids:
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                except (ProcessLookupError, OSError):
+                    pass
+            if not self.wait_user_compositors_gone():
+                return False, f"user compositor remains: {self.user_compositor_pids()}"
+            log("user_session_stop complete")
+        if service_active(LORDOS_SERVICE, refresh=True):
+            rc, output = run_command(
+                ["systemctl", "stop", LORDOS_SERVICE], timeout=20
+            )
+            if rc != 0 or not self.wait_service_state(False):
+                return False, output or "stop lordos failed"
+            if not self.wait_unit_tasks_empty(LORDOS_SERVICE, timeout=8):
+                run_command(["systemctl", "kill", "-s", "SIGKILL", LORDOS_SERVICE])
+                if not self.wait_unit_tasks_empty(LORDOS_SERVICE, timeout=4):
+                    return False, "LordOS cgroup remains after stop"
+        return True, ""
+
+    def stop_unit_completely(self, unit, label):
+        if not service_active(unit, refresh=True):
+            return True, ""
+        rc, output = run_command(["systemctl", "stop", unit], timeout=20)
+        if rc != 0 or not self.wait_service_state(False, unit=unit):
+            return False, output or f"stop {label} failed"
+        if not self.wait_unit_tasks_empty(unit, timeout=8):
+            run_command(["systemctl", "kill", "-s", "SIGKILL", unit])
+            if not self.wait_unit_tasks_empty(unit, timeout=4):
+                return False, f"{label} cgroup remains after stop"
+        return True, ""
+
+    def stop_es_completely(self):
+        units = [CAGE_SERVICE, ES_SERVICE]
+        for unit in units:
+            label = "Cage" if unit == CAGE_SERVICE else "ES-DE"
+            ok, err = self.stop_unit_completely(unit, label)
+            if not ok:
+                return False, err
+        return True, ""
+
+    def stop_all_frontends(self):
+        ok, err = self.stop_es_completely()
+        if not ok:
+            return False, err
+        ok, err = self.stop_lordos_completely()
+        if not ok:
+            return False, err
+        remaining = [
+            path for path in (
+                "/usr/lib/lordos/bin/lord-sessiond",
+                "/usr/lib/lordos/bin/lord-server",
+                ES_EXE,
+                CAGE_EXE,
+                RETROARCH_EXE,
+            )
+            if pids_with_executable(path)
+        ]
+        if remaining:
+            return False, "frontend process remains: " + ",".join(remaining)
+        if not self.wait_drm_clients_empty():
+            return False, "DRM clients remain after stopping frontends"
+        return True, ""
+
+    def ensure_audio_runtime(self):
+        if not service_active(AUDIO_USER_SERVICE, refresh=True):
+            run_command(["systemctl", "start", AUDIO_USER_SERVICE], timeout=15)
+            if not self.wait_service_state(
+                True, timeout=10, unit=AUDIO_USER_SERVICE
+            ):
+                return False, "user@1000.service did not start"
+        rc, output = run_wp(
+            [
+                "systemctl",
+                "--user",
+                "start",
+                "pipewire.service",
+                "pipewire-pulse.service",
+                "wireplumber.service",
+            ],
+            timeout=20,
+        )
+        if rc != 0:
+            return False, output or "PipeWire user services did not start"
+        for _ in range(20):
+            rc, _ = run_wp(
+                [
+                    "systemctl",
+                    "--user",
+                    "is-active",
+                    "--quiet",
+                    "pipewire.service",
+                    "pipewire-pulse.service",
+                    "wireplumber.service",
+                ],
+                timeout=4,
+            )
+            if rc == 0:
+                return True, ""
+            time.sleep(0.2)
+        return False, "PipeWire user services are not active"
+
+    @staticmethod
+    def reap_process(process, terminate=False, timeout=1.5):
+        if process is None:
+            return ""
+        if terminate and process.poll() is None:
+            process.terminate()
+        try:
+            output, _ = process.communicate(
+                timeout=timeout if terminate else 0.2
+            )
+        except subprocess.TimeoutExpired:
+            process.kill()
+            output, _ = process.communicate()
+        return output or ""
+
+    def finish_splash_bridge(self, reason):
+        process = self.splash_process
+        if process is None:
+            return
+        self.splash_process = None
+        self.splash_route = ""
+        output = self.reap_process(process, terminate=True)
+        try:
+            os.unlink(KMS_SPLASH_READY)
+        except OSError:
+            pass
+        rc = process.returncode
+        tail = " | ".join(output.strip().splitlines()[-2:])
+        log(
+            f"kms_splash_bridge_stop pid={process.pid} reason={reason} "
+            f"rc={rc}" + (f" tail={tail}" if tail else "")
+        )
+
+    def start_splash_bridge(self, route, hold_ms):
+        hold_ms = max(200, min(5000, int(hold_ms)))
+        if not os.path.exists(KMS_SPLASH):
+            return False, "splash binary missing"
+        self.finish_splash_bridge("replace")
+        try:
+            os.unlink(KMS_SPLASH_READY)
+        except OSError:
+            pass
+        try:
+            process = subprocess.Popen(
+                [
+                    KMS_SPLASH,
+                    route,
+                    str(hold_ms),
+                    "bridge",
+                    KMS_SPLASH_READY,
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+        except OSError as exc:
+            return False, f"splash bridge spawn failed: {exc}"
+        log(
+            f"kms_splash_spawn route={route} hold_ms={hold_ms} "
+            f"pid={process.pid}"
+        )
+        started = time.monotonic()
+        deadline = started + hold_ms / 1000.0 + 2.5
+        live = False
+        ready = False
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                break
+            if not live and self.route_live(route):
+                live = True
+            if os.path.exists(KMS_SPLASH_READY):
+                ready = True
+                break
+            time.sleep(0.025)
+        if (
+            process.poll() is not None
+            or not ready
+            or not live
+        ):
+            output = self.reap_process(process, terminate=True)
+            tail = " | ".join(output.strip().splitlines()[-5:])
+            return (
+                False,
+                f"splash bridge route={route} rc={process.returncode} "
+                f"live={int(live)} ready={int(ready)} {tail}",
+            )
+        self.splash_process = process
+        self.splash_route = route
+        self.splash_started_at = started
+        self.last_video = self.observe_video()
+        log(
+            f"kms_splash_bridge_ready route={route} hold_ms={hold_ms} "
+            f"pid={process.pid} master_released=1"
+        )
+        return True, ""
+
+    def run_drm_switch(self, route):
+        if route == "hdmi" and not self.last_video["hdmi"]["edid_valid"]:
+            return False, "HDMI EDID invalid before executor"
+        pattern = "bars" if route == "hdmi" else "solid"
+        try:
+            process = subprocess.Popen(
+                [DRM_SWITCH, route, pattern, "3"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+        except OSError as exc:
+            return False, f"executor spawn failed: {exc}"
+        deadline = time.monotonic() + 2.5
+        live = False
+        while time.monotonic() < deadline and process.poll() is None:
+            if self.route_live(route):
+                live = True
+                break
+            time.sleep(0.1)
+        output, _ = process.communicate(timeout=8)
+        if process.returncode != 0 or not live:
+            tail = " | ".join(output.strip().splitlines()[-5:])
+            return (
+                False,
+                f"executor route={route} rc={process.returncode} "
+                f"live_during_hold={int(live)} {tail}",
+            )
+        self.last_video = self.observe_video()
+        log(f"kms_executor_pass route={route}")
+        return True, ""
+
+    def run_kms_executor(self, route, hold_ms=700):
+        if route == "hdmi" and not self.last_video["hdmi"]["edid_valid"]:
+            return False, "HDMI EDID invalid before executor"
+        ok, err = self.start_splash_bridge(route, hold_ms)
+        if ok:
+            return True, ""
+        log(f"kms_splash_fallback route={route} error={err}")
+        return self.run_drm_switch(route)
+
+    def apply_backlight(self, route):
+        if route == "dsi":
+            if self.screen_power == "off":
+                write_text("/sys/class/backlight/backlight/bl_power", "4")
+            else:
+                write_text(
+                    "/sys/class/backlight/backlight/brightness",
+                    self.saved_brightness,
+                )
+                write_text("/sys/class/backlight/backlight/bl_power", "0")
+        elif route == "hdmi":
+            write_text("/sys/class/backlight/backlight/bl_power", "4")
+
+    def audio_pre_change(self):
+        self.video_transition_active = True
+        self.audio_step(self.last_video, time.monotonic(), force=True,
+                        docked_override=False)
+
+    def ensure_kms_route(self, route, hold_ms=0):
+        if route not in ("hdmi", "dsi"):
+            return True, ""
+        self.last_video = self.observe_video()
+        already_live = self.route_live(route)
+        if already_live and hold_ms <= 0:
+            log(f"kms_route_already_live route={route}")
+            return True, ""
+        with FileLock("drm.lock"):
+            ok, err = self.run_kms_executor(route, hold_ms or 700)
+        if ok:
+            self.last_video = self.observe_video()
+            return True, ""
+        if already_live:
+            log(
+                f"kms_splash_nonfatal route={route} already_live=1 "
+                f"error={err}"
+            )
+            self.last_video = self.observe_video()
+            return True, ""
+        return ok, err
+
+    def start_lordos(self):
+        run_command(["systemctl", "reset-failed", LORDOS_SERVICE])
+        rc, output = run_command(["systemctl", "start", LORDOS_SERVICE])
+        if rc != 0 or not self.wait_service_state(True):
+            return False, output or "start LordOS failed"
+        return True, ""
+
+    def write_cage_route(self, route):
+        if route not in ("hdmi", "dsi"):
+            return False, f"invalid cage route {route}"
+        os.makedirs(os.path.dirname(CAGE_ROUTE_PATH), exist_ok=True)
+        tmp = f"{CAGE_ROUTE_PATH}.tmp.{os.getpid()}"
+        try:
+            with open(tmp, "w", encoding="ascii") as f:
+                f.write(route + "\n")
+                f.flush()
+                os.fsync(f.fileno())
+            os.chmod(tmp, 0o644)
+            os.replace(tmp, CAGE_ROUTE_PATH)
+            return True, ""
+        except OSError as exc:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            return False, str(exc)
+
+    def start_es(self, route):
+        ok, err = self.ensure_audio_runtime()
+        if not ok:
+            return False, err
+        unit = self.es_service_name()
+        if self.es_compositor == "cage":
+            ok, err = self.write_cage_route(route)
+            if not ok:
+                return False, f"write cage route: {err}"
+            try:
+                os.unlink(ES_READY_MARKER)
+            except FileNotFoundError:
+                pass
+            except OSError as exc:
+                return False, f"clear ES ready marker: {exc}"
+            log(f"cage_route_request route={route}")
+        run_command(["systemctl", "reset-failed", unit])
+        rc, output = run_command(["systemctl", "start", unit])
+        if rc != 0 or not self.wait_service_state(
+            True, timeout=15, unit=unit
+        ):
+            return False, output or f"start {unit} failed"
+        deadline = time.monotonic() + (30.0 if self.es_compositor == "cage" else 15.0)
+        while time.monotonic() < deadline:
+            if not service_active(unit, refresh=True):
+                return False, f"{unit} exited during startup"
+            if self.es_drm_ready() and self.route_live(route):
+                return True, ""
+            time.sleep(0.2)
+        if self.es_drm_ready():
+            return False, f"ES-DE active on wrong video route (wanted {route})"
+        if self.es_compositor == "cage":
+            if not os.path.exists(ES_READY_MARKER):
+                return False, "Cage/ES-DE did not present a first frame"
+            return False, "Cage/ES-DE did not acquire DRM master"
+        return False, "ES-DE did not acquire DRM master"
+
+    def start_frontend(self, frontend, route):
+        if frontend == "lordos":
+            return self.start_lordos()
+        if frontend == "es":
+            ok, err = self.start_es(route)
+            if ok:
+                self.finish_splash_bridge("es_ready")
+            return ok, err
+        return False, f"unsupported frontend {frontend}"
+
+    def frontend_rollback(self, previous_frontend, previous_route,
+                          target_frontend, reason):
+        self.ui_failures += 1
+        self.ui_last_error = reason
+        self.ui_retry_after = time.monotonic() + 3.0
+        log(
+            f"frontend_rollback previous_frontend={previous_frontend} "
+            f"previous_route={previous_route} target={target_frontend} "
+            f"reason={reason}"
+        )
+        self.finish_splash_bridge("rollback")
+        self.stop_all_frontends()
+        fallback_frontend = previous_frontend
+        if fallback_frontend not in FRONTENDS:
+            fallback_frontend = "lordos" if target_frontend == "es" else "es"
+        fallback_route = previous_route
+        if fallback_route not in ("hdmi", "dsi"):
+            snapshot = self.observe_video()
+            fallback_route = self.desired_video_route(snapshot)
+            if fallback_route == "none":
+                fallback_route = "dsi"
+        ok, err = self.ensure_kms_route(fallback_route)
+        if ok:
+            with FileLock("power.lock"):
+                self.apply_backlight(fallback_route)
+            self.video_managed = fallback_route
+            self.video_target = fallback_route
+            self.video_transition_active = False
+            self.last_video = self.observe_video()
+            self.audio_step(self.last_video, time.monotonic(), force=True)
+        else:
+            self.ui_last_error = f"{reason}; rollback KMS failed: {err}"
+            log(f"frontend_rollback_kms_failed route={fallback_route} error={err}")
+            self.ui_state = "FAILED"
+            self.ui_transition_active = False
+            self.video_transition_active = False
+            return False, self.ui_last_error
+        started, start_err = self.start_frontend(
+            fallback_frontend, fallback_route
+        )
+        if started:
+            self.ui_desired["frontend"] = fallback_frontend
+            atomic_json(UI_DESIRED_PATH, self.ui_desired)
+            self.ui_state = "ACTIVE"
+            self.ui_last_error = f"{reason}; fell back to {fallback_frontend}"
+            log(
+                f"frontend_rollback_fallback frontend={fallback_frontend} "
+                f"route={fallback_route}"
+            )
+        else:
+            self.ui_state = "FAILED"
+            self.ui_last_error = (
+                f"{reason}; fallback {fallback_frontend} failed: {start_err}"
+            )
+            log(
+                f"frontend_rollback_failed frontend={fallback_frontend} "
+                f"error={start_err}"
+            )
+        self.video_awaiting_login = fallback_frontend == "lordos"
+        self.video_desktop_ready = self.frontend_ready(
+            fallback_frontend, fallback_route, self.last_video
+        )
+        self.video_pending_transition = False
+        self.video_transition_active = False
+        self.ui_transition_active = False
+        self.last_video = self.observe_video()
+        return False, self.ui_last_error
+
+    def frontend_transition(self, target_frontend, route_target, reason):
+        if target_frontend not in FRONTENDS or route_target not in ("hdmi", "dsi"):
+            return False, f"invalid transition target={target_frontend}/{route_target}"
+        previous_frontend = self.current_frontend()
+        previous_route = self.video_managed
+        self.ui_transition_seq += 1
+        self.video_transition_seq += 1
+        seq = self.video_transition_seq
+        self.ui_transition_active = True
+        self.video_transition_active = True
+        self.video_pending_transition = True
+        self.video_awaiting_login = False
+        self.video_desktop_ready = False
+        self.video_target = route_target
+        self.ui_state = "DRAINING"
+        fast_hotplug = (
+            reason.startswith("video_route:")
+            and (
+                route_target == "dsi"
+                or self.hdmi_identity_known(self.last_video)
+            )
+        )
+        if fast_hotplug:
+            splash_ms = 450
+        elif reason.startswith("video_route:"):
+            splash_ms = 900
+        else:
+            splash_ms = 700
+        log(
+            f"frontend_transition_start seq={seq} "
+            f"frontend={previous_frontend}->{target_frontend} "
+            f"route={previous_route}->{route_target} reason={reason} "
+            f"fast_hotplug={int(fast_hotplug)} splash_ms={splash_ms}"
+        )
+        try:
+            with FileLock("ui.lock"):
+                self.write_ui_state()
+                self.finish_splash_bridge("next_transition")
+                log(
+                    f"transition_stage seq={seq} stage=stop_begin "
+                    f"frontend={previous_frontend}"
+                )
+                if route_target == "dsi":
+                    self.audio_pre_change()
+                if (
+                    self.last_video["dsi"]["enabled"] == "enabled"
+                    and route_target == "hdmi"
+                ):
+                    with FileLock("power.lock"):
+                        write_text(
+                            "/sys/class/backlight/backlight/bl_power", "4"
+                        )
+                ok, err = self.stop_all_frontends()
+                log(
+                    f"transition_stage seq={seq} stage=frontends_stopped "
+                    f"ok={int(ok)}"
+                )
+                if not ok:
+                    return self.frontend_rollback(
+                        previous_frontend, previous_route,
+                        target_frontend, f"stop current frontend: {err}"
+                    )
+                self.ui_state = "RELEASING"
+                self.write_ui_state()
+                if not self.wait_drm_clients_empty(timeout=3):
+                    return self.frontend_rollback(
+                        previous_frontend, previous_route,
+                        target_frontend, "DRM clients remain before start"
+                    )
+                log(f"transition_stage seq={seq} stage=drm_clients_empty")
+                self.ui_state = "STARTING"
+                self.write_ui_state()
+                ok, err = self.ensure_kms_route(
+                    route_target, hold_ms=splash_ms
+                )
+                if not ok:
+                    return self.frontend_rollback(
+                        previous_frontend, previous_route,
+                        target_frontend, f"KMS route: {err}"
+                    )
+                with FileLock("power.lock"):
+                    self.apply_backlight(route_target)
+                self.video_managed = route_target
+                self.video_target = route_target
+                self.video_transition_active = False
+                self.last_video = self.observe_video()
+                self.audio_step(self.last_video, time.monotonic(), force=True)
+                ok, err = self.start_frontend(target_frontend, route_target)
+                if not ok:
+                    return self.frontend_rollback(
+                        previous_frontend, previous_route,
+                        target_frontend, f"start {target_frontend}: {err}"
+                    )
+                self.video_managed = route_target
+                self.video_target = route_target
+                self.video_candidate = route_target
+                self.video_candidate_since = time.monotonic()
+                self.video_hot_fallback_deadline = 0.0
+                self.video_failures = 0
+                self.video_retry_after = 0.0
+                self.video_awaiting_login = target_frontend == "lordos"
+                self.video_pending_transition = False
+                self.video_transition_active = False
+                self.last_video = self.observe_video()
+                self.video_desktop_ready = self.frontend_ready(
+                    target_frontend, route_target, self.last_video
+                )
+                if self.video_desktop_ready and target_frontend == "lordos":
+                    self.finish_splash_bridge("lordos_ready")
+                if previous_route != route_target:
+                    self.video_completed += 1
+                self.ui_state = "ACTIVE"
+                self.ui_transition_active = False
+                self.ui_failures = 0
+                self.ui_retry_after = 0.0
+                self.ui_last_error = ""
+                self.video_last_reason = reason
+                self.video_last_error = ""
+                log(
+                    f"frontend_transition_done seq={seq} "
+                    f"frontend={target_frontend} route={route_target} "
+                    f"drm_ready={int(self.es_drm_ready()) if target_frontend == 'es' else int(self.video_desktop_ready)}"
+                )
+                return True, ""
+        except (TimeoutError, OSError) as exc:
+            return self.frontend_rollback(
+                previous_frontend, previous_route,
+                target_frontend, str(exc)
+            )
+
+    @staticmethod
+    def native_dsi_ready(snapshot):
+        return (
+            snapshot["dsi"]["status"] == "connected"
+            and snapshot["dsi"]["enabled"] == "enabled"
+            and snapshot["dsi"]["dpms"] == "On"
+            and snapshot["hdmi"]["enabled"] != "enabled"
+        )
+
+    @staticmethod
+    def native_hdmi_ready(snapshot):
+        return (
+            snapshot["hdmi"]["status"] == "connected"
+            and snapshot["hdmi"]["edid_valid"]
+            and snapshot["hdmi"]["enabled"] == "enabled"
+            and snapshot["hdmi"]["dpms"] == "On"
+            and snapshot["dsi"]["enabled"] != "enabled"
+        )
+
+    def adopt_native_dsi_fallback(self, snapshot):
+        previous = self.video_managed
+        self.video_transition_seq += 1
+        seq = self.video_transition_seq
+        with FileLock("power.lock"):
+            self.apply_backlight("dsi")
+        self.video_managed = "dsi"
+        self.video_target = "dsi"
+        self.video_candidate = "dsi"
+        self.video_candidate_since = time.monotonic()
+        self.video_hot_fallback_deadline = 0.0
+        self.video_hot_adopts += 1
+        self.video_completed += 1
+        self.video_failures = 0
+        self.video_retry_after = 0.0
+        self.video_transition_active = False
+        self.video_pending_transition = False
+        self.video_last_reason = "native_hdmi_unplug_fallback"
+        self.video_last_error = ""
+        self.ui_state = "ACTIVE"
+        self.last_video = self.observe_video()
+        self.video_desktop_ready = self.desktop_ready(
+            "dsi", self.last_video
+        )
+        self.video_awaiting_login = not self.video_desktop_ready
+        self.audio_step(
+            self.last_video, time.monotonic(), force=True
+        )
+        log(
+            f"video_hot_adopt seq={seq} from={previous} to=dsi "
+            f"desktop_ready={int(self.video_desktop_ready)} "
+            f"bl_power={self.last_video['bl_power']}"
+        )
+        return True
+
+    def adopt_native_hdmi_fallback(self, snapshot):
+        previous = self.video_managed
+        self.video_transition_seq += 1
+        seq = self.video_transition_seq
+        with FileLock("power.lock"):
+            self.saved_brightness = max(1, self.read_brightness())
+            self.apply_backlight("hdmi")
+        self.video_managed = "hdmi"
+        self.video_target = "hdmi"
+        self.video_candidate = "hdmi"
+        self.video_candidate_since = time.monotonic()
+        self.video_hot_fallback_deadline = 0.0
+        self.video_hot_adopts += 1
+        self.video_completed += 1
+        self.video_failures = 0
+        self.video_retry_after = 0.0
+        self.video_transition_active = False
+        self.video_pending_transition = False
+        self.video_last_reason = "native_hdmi_hotplug"
+        self.video_last_error = ""
+        self.ui_state = "ACTIVE"
+        self.last_video = self.observe_video()
+        self.video_desktop_ready = self.desktop_ready(
+            "hdmi", self.last_video
+        )
+        self.video_awaiting_login = not self.video_desktop_ready
+        self.audio_step(
+            self.last_video, time.monotonic(), force=True
+        )
+        log(
+            f"video_hot_adopt seq={seq} from={previous} to=hdmi "
+            f"desktop_ready={int(self.video_desktop_ready)} "
+            f"bl_power={self.last_video['bl_power']} "
+            f"edid={self.last_video['hdmi']['edid_sha256'][:16]}"
+        )
+        return True
+
+    def adopt_cage_hotplug(self, route, snapshot):
+        previous = self.video_managed
+        self.video_transition_seq += 1
+        seq = self.video_transition_seq
+        with FileLock("power.lock"):
+            self.apply_backlight(route)
+        self.video_managed = route
+        self.video_target = route
+        self.video_candidate = route
+        self.video_candidate_since = time.monotonic()
+        self.video_hot_fallback_deadline = 0.0
+        self.video_hot_adopts += 1
+        self.video_completed += 1
+        self.video_failures = 0
+        self.video_retry_after = 0.0
+        self.video_transition_active = False
+        self.video_pending_transition = False
+        self.video_last_reason = "cage_hotplug"
+        self.video_last_error = ""
+        self.ui_state = "ACTIVE"
+        self.last_video = self.observe_video()
+        self.video_desktop_ready = self.frontend_ready(
+            "es", route, self.last_video
+        )
+        self.video_awaiting_login = False
+        self.audio_step(self.last_video, time.monotonic(), force=True)
+        log(
+            f"video_cage_hot_adopt seq={seq} from={previous} to={route} "
+            f"cage_ready={int(self.es_drm_ready())} "
+            f"audio={self.audio_applied} "
+            f"bl_power={self.last_video['bl_power']}"
+        )
+        return True
+
+    def video_transition(self, target):
+        frontend = self.current_frontend()
+        if frontend not in FRONTENDS:
+            frontend = self.ui_desired.get("frontend", "es")
+        ok, err = self.frontend_transition(
+            frontend, target, f"video_route:{self.video_last_reason}"
+        )
+        if not ok:
+            self.video_failed += 1
+            self.video_failures += 1
+            self.video_retry_after = time.monotonic() + 5.0
+            self.video_last_error = err
+        return ok
+
+    def reprobe_hdmi_edid(self, snapshot):
+        now = time.monotonic()
+        hdmi = snapshot["hdmi"]
+        if hdmi["status"] == "connected" and not hdmi["edid_valid"]:
+            if now >= self.hdmi_edid_retry_after:
+                self.hdmi_edid_retry_attempts += 1
+                wrote = write_text(
+                    os.path.join(self.hdmi, "status"), "detect"
+                )
+                delay = (
+                    0.4 if self.hdmi_edid_retry_attempts <= 2
+                    else min(5.0, 1.0 * self.hdmi_edid_retry_attempts)
+                )
+                self.hdmi_edid_retry_after = now + delay
+                snapshot = self.observe_video()
+                recovered = snapshot["hdmi"]["edid_valid"]
+                log(
+                    f"hdmi_edid_reprobe attempt="
+                    f"{self.hdmi_edid_retry_attempts} wrote={int(wrote)} "
+                    f"bytes={snapshot['hdmi']['edid_bytes']} "
+                    f"recovered={int(recovered)}"
+                )
+                if recovered:
+                    self.hdmi_edid_retry_attempts = 0
+                    self.hdmi_edid_retry_after = 0.0
+        else:
+            self.hdmi_edid_retry_attempts = 0
+            self.hdmi_edid_retry_after = 0.0
+        return snapshot
+
+    def video_step(self):
+        snapshot = self.reprobe_hdmi_edid(self.observe_video())
+        self.last_video = snapshot
+        now = time.monotonic()
+        lordos_active = service_active(LORDOS_SERVICE)
+        cage_active = self.cage_active()
+        signature = (
+            snapshot["hdmi"]["status"],
+            snapshot["hdmi"]["edid_bytes"],
+            snapshot["hdmi"]["edid_valid"],
+            snapshot["dsi"]["enabled"],
+        )
+        if signature != self.video_last_signature:
+            self.video_last_signature = signature
+            log(
+                f"video_observed hdmi={snapshot['hdmi']['status']}/"
+                f"{snapshot['hdmi']['edid_bytes']}B/valid={int(snapshot['hdmi']['edid_valid'])} "
+                f"dsi={snapshot['dsi']['enabled']}"
+            )
+        if not self.video_desired.get("dock_on_connect", True):
+            desired = "dsi" if snapshot["dsi"]["status"] == "connected" else "none"
+        else:
+            desired = self.desired_video_route(snapshot)
+        if desired != self.video_candidate:
+            old = self.video_candidate
+            self.video_candidate = desired
+            self.video_candidate_since = snapshot["monotonic"]
+            self.video_failures = 0
+            self.video_retry_after = 0.0
+            self.video_last_reason = f"HPD desired {old}->{desired}"
+            log(f"video_candidate={desired} from={old}")
+            if cage_active:
+                self.video_hot_fallback_deadline = (
+                    time.monotonic() + 0.4
+                )
+                log(
+                    f"video_cage_hot_wait route={desired} "
+                    f"grace_ms=400"
+                )
+            elif (
+                desired == "dsi"
+                and self.video_managed == "hdmi"
+                and lordos_active
+            ):
+                self.video_hot_fallback_deadline = (
+                    time.monotonic() + HOT_DSI_GRACE_S
+                )
+                log(
+                    f"video_hot_wait route=dsi "
+                    f"grace_ms={int(HOT_DSI_GRACE_S * 1000)}"
+                )
+            elif (
+                desired == "hdmi"
+                and self.video_managed == "dsi"
+                and lordos_active
+                and self.hdmi_identity_known(snapshot)
+            ):
+                self.video_hot_fallback_deadline = (
+                    time.monotonic() + HOT_HDMI_GRACE_S
+                )
+                log(
+                    f"video_hot_wait route=hdmi "
+                    f"grace_ms={int(HOT_HDMI_GRACE_S * 1000)} "
+                    f"edid={snapshot['hdmi']['edid_sha256'][:16]}"
+                )
+            else:
+                self.video_hot_fallback_deadline = 0.0
+
+        if (
+            self.video_managed == "hdmi"
+            and self.video_candidate == "dsi"
+            and lordos_active
+            and self.native_dsi_ready(snapshot)
+        ):
+            return self.adopt_native_dsi_fallback(snapshot)
+
+        if (
+            self.video_managed == "dsi"
+            and self.video_candidate == "hdmi"
+            and lordos_active
+            and self.hdmi_identity_known(snapshot)
+            and self.native_hdmi_ready(snapshot)
+        ):
+            return self.adopt_native_hdmi_fallback(snapshot)
+
+        if (
+            cage_active
+            and self.video_candidate in ("hdmi", "dsi")
+            and self.video_candidate != self.video_managed
+            and now >= self.video_hot_fallback_deadline
+            and not self.ui_transition_active
+            and self.route_live(self.video_candidate)
+            and self.es_drm_ready()
+        ):
+            return self.adopt_cage_hotplug(self.video_candidate, snapshot)
+
+        if self.video_awaiting_login:
+            if self.frontend_ready("lordos", self.video_target, snapshot):
+                self.video_awaiting_login = False
+                self.video_desktop_ready = True
+                if self.video_pending_transition:
+                    self.video_completed += 1
+                    self.video_pending_transition = False
+                self.video_last_reason = "desktop_ready"
+                log(
+                    f"desktop_ready seq={self.video_transition_seq} "
+                    f"route={self.video_target}"
+                )
+        else:
+            frontend = self.current_frontend()
+            self.video_desktop_ready = self.frontend_ready(
+                frontend, self.video_managed, snapshot
+            )
+            if (
+                not self.video_desktop_ready
+                and frontend == "lordos"
+                and self.greeter_running()
+                and self.video_managed in ("hdmi", "dsi")
+            ):
+                self.video_target = self.video_managed
+                self.video_awaiting_login = True
+                self.video_last_reason = "greeter_wait_login"
+                log(
+                    f"greeter_wait_login seq={self.video_transition_seq} "
+                    f"route={self.video_target}"
+                )
+
+        if self.video_desktop_ready:
+            self.finish_splash_bridge("frontend_ready")
+
+        hot_wait = (
+            (
+                self.video_managed == "hdmi"
+                and self.video_candidate == "dsi"
+            )
+            or (
+                self.video_managed == "dsi"
+                and self.video_candidate == "hdmi"
+                and self.hdmi_identity_known(snapshot)
+            )
+        ) and now < self.video_hot_fallback_deadline
+        es_busy = self.es_game_running()
+        # A running ES game owns DRM through RetroArch. This KMS pipeline has
+        # no non-stop handoff, so defer HPD until the game exits rather than
+        # terminating it and losing progress.
+        can = (
+            self.video_failures < 2
+            and self.video_candidate in ("hdmi", "dsi")
+            and self.video_candidate != self.video_managed
+            and now >= self.video_retry_after
+            and now - self.video_candidate_since >= self.args.video_debounce
+            and not hot_wait
+            and not self.ui_transition_active
+            and not cage_active
+            and not es_busy
+        )
+        if can:
+            self.video_transition(self.video_candidate)
+            self.video_candidate_since = time.monotonic()
+        elif (
+            es_busy
+            and not cage_active
+            and self.video_candidate in ("hdmi", "dsi")
+            and self.video_candidate != self.video_managed
+            and self.video_last_reason != "deferred_es_game"
+        ):
+            self.video_last_reason = "deferred_es_game"
+            log(
+                f"video_transition_deferred frontend=es "
+                f"managed={self.video_managed} candidate={self.video_candidate}"
+            )
+        if self.frontend_ready(self.current_frontend(), "hdmi", snapshot):
+            self.remember_hdmi_edid(snapshot)
+        frontend = self.current_frontend()
+        if (
+            frontend in FRONTENDS
+            and not self.ui_transition_active
+            and self.ui_state == "STARTING"
+        ):
+            self.ui_state = "ACTIVE"
+
+    @staticmethod
+    def headset_present():
+        for line in read_text(GPIO_PATH).splitlines():
+            if "headset-detect" not in line:
+                continue
+            if re.search(r"\bin\s+lo\b", line):
+                return True
+            if re.search(r"\bin\s+hi\b", line):
+                return False
+        return False
+
+    def audio_docked_ready(self, snapshot, override=None):
+        if override is not None:
+            return override
+        if (
+            self.es_game_running()
+            and self.video_managed == "hdmi"
+            and snapshot["hdmi"]["status"] == "connected"
+            and snapshot["hdmi"]["edid_valid"]
+        ):
+            # ES-DE DEINIT_ON_LAUNCH briefly restores the previous CRTC before
+            # the emulator takes and configures DRM master. HPD/EDID remain
+            # stable, so keep the docked audio route during that handoff.
+            return True
+        return (
+            not self.video_transition_active
+            and self.video_managed == "hdmi"
+            and snapshot["hdmi"]["status"] == "connected"
+            and snapshot["hdmi"]["edid_valid"]
+            and snapshot["hdmi"]["enabled"] == "enabled"
+            and snapshot["hdmi"]["dpms"] == "On"
+            and snapshot["dsi"]["enabled"] != "enabled"
+            and snapshot["eld_lpcm"]
+        )
+
+    def desired_audio_route(self, headphones, docked):
+        if self.audio_desired.get("mode") == "manual":
+            manual = self.audio_desired.get("manual_route")
+            if manual in ROUTES:
+                return manual
+        if headphones:
+            return "headphones"
+        if docked:
+            return "hdmi"
+        return "speaker"
+
+    def write_asound_default(self, pcm):
+        base = read_text(ASOUND_BASE)
+        if not base:
+            return False, "asound base missing"
+        block = f"""
+pcm.a20_active {{
+    type plug
+    slave.pcm "{pcm}"
+    hint {{
+        show on
+        description "A20 active route ({pcm})"
+    }}
+}}
+
+pcm.!default {{
+    type plug
+    slave.pcm "{pcm}"
+    hint {{
+        show on
+        description "A20 active route ({pcm})"
+    }}
+}}
+"""
+        desired = base.rstrip() + "\n" + block
+        if read_text(ASOUND_CONF) == desired.strip():
+            return True, ""
+        tmp = "/etc/.asound.conf.a20-stated.tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write(desired)
+                f.flush()
+                os.fsync(f.fileno())
+            os.chmod(tmp, 0o644)
+            os.replace(tmp, ASOUND_CONF)
+        except OSError as exc:
+            return False, str(exc)
+        return True, ""
+
+    def find_sink_id(self, sink_name):
+        rc, output = run_wp(["pw-dump"], timeout=8)
+        if rc != 0:
+            return None, output
+        try:
+            objects = json.loads(output)
+        except ValueError as exc:
+            return None, f"pw-dump json error: {exc}"
+        for obj in objects:
+            if obj.get("type") != "PipeWire:Interface:Node":
+                continue
+            props = obj.get("info", {}).get("props", {})
+            if props.get("node.name") == sink_name:
+                return int(obj["id"]), ""
+        return None, f"sink {sink_name} not found"
+
+    def set_pipewire_default(self, sink_name):
+        rc, _ = run_wp(
+            ["systemctl", "--user", "is-active", "--quiet", "pipewire.service"]
+        )
+        if rc != 0:
+            return False, "pipewire.service not active"
+        sink_id, error = self.find_sink_id(sink_name)
+        if sink_id is None:
+            return False, error
+        # PipeWire is only a dmix client now. Keep its sink at unity so the
+        # supervisor remains the sole owner of real output gain.
+        rc, output = run_wp(["wpctl", "set-volume", str(sink_id), "1.0"])
+        if rc != 0:
+            return False, output or f"wpctl set-volume rc={rc}"
+        rc, output = run_wp(["wpctl", "set-mute", str(sink_id), "0"])
+        if rc != 0:
+            return False, output or f"wpctl set-mute rc={rc}"
+        rc, output = run_wp(["wpctl", "set-default", str(sink_id)])
+        if rc != 0:
+            return False, output or f"wpctl rc={rc}"
+        return True, ""
+
+    def active_audio_volume_state(self):
+        route = (
+            self.audio_applied
+            if self.audio_applied in ROUTES
+            else self.audio_candidate
+        )
+        if route not in ROUTES:
+            return None
+        item = self.audio_desired["volumes"][route]
+        return {
+            "route": route,
+            "sink": ROUTES[route]["sink_name"],
+            "value": int(item["value"]),
+            "muted": bool(item["muted"]),
+        }
+
+    def ui_format_state(self):
+        state = self.active_audio_volume_state()
+        if state is None:
+            return "ERR audio route unavailable\n"
+        return (
+            f"OK {state['value']} {int(state['muted'])} "
+            f"{state['sink']}\n"
+        )
+
+    def update_active_audio_volume(self, value=None, muted=None):
+        state = self.active_audio_volume_state()
+        if state is None:
+            return False, "audio route unavailable"
+        route = state["route"]
+        item = self.audio_desired["volumes"][route]
+        if value is not None:
+            item["value"] = int(value)
+        if muted is not None:
+            item["muted"] = bool(muted)
+        atomic_json(AUDIO_DESIRED_PATH, self.audio_desired)
+        if self.audio_applied == route:
+            with FileLock("audio.lock"):
+                ok, err = self.apply_route_volume(route)
+            self.audio_last_error = "" if ok else err
+            if not ok:
+                return False, err
+        log(
+            f"ui_audio_volume route={route} value={item['value']} "
+            f"muted={int(item['muted'])}"
+        )
+        self.write_audio_state()
+        return True, ""
+
+    def active_power_audio_route(self):
+        if self.audio_applied in ROUTES:
+            return self.audio_applied
+        if self.audio_candidate in ROUTES:
+            return self.audio_candidate
+        return None
+
+    def set_sleep_audio_muted(self, muted):
+        self.sleep_audio_muted = bool(muted)
+        route = self.active_power_audio_route()
+        if route is None:
+            return False, "audio route unavailable"
+        with FileLock("audio.lock"):
+            ok, err = self.apply_route_volume(route)
+        self.audio_last_error = "" if ok else err
+        return ok, err
+
+    @staticmethod
+    def wayland_display_name():
+        candidates = []
+        for path in glob.glob(os.path.join(PW_RUNTIME, "wayland-*")):
+            if path.endswith(".lock"):
+                continue
+            try:
+                info = os.stat(path)
+            except OSError:
+                continue
+            if stat.S_ISSOCK(info.st_mode):
+                candidates.append((info.st_mtime, os.path.basename(path)))
+        if not candidates:
+            return ""
+        candidates.sort(reverse=True)
+        return candidates[0][1]
+
+    def current_overlay_host(self):
+        frontend = self.current_frontend()
+        if frontend == "lordos":
+            return "lordos"
+        if frontend == "es":
+            return "cage"
+        return ""
+
+    def stop_power_overlay(self):
+        proc = self.overlay_process
+        self.overlay_process = None
+        self.overlay_session_id = ""
+        self.overlay_host = ""
+        self.overlay_lease_until = 0.0
+        if proc is None or proc.poll() is not None:
+            return
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)
+        except OSError:
+            try:
+                proc.terminate()
+            except OSError:
+                pass
+        try:
+            proc.wait(timeout=0.35)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                pass
+
+    def spawn_power_overlay(self, host):
+        display = self.wayland_display_name()
+        if not display:
+            return False, "no Wayland display socket"
+        self.overlay_sequence += 1
+        session_id = (
+            f"{os.getpid()}-{int(time.time() * 1000)}-"
+            f"{self.overlay_sequence}"
+        )
+        env = [
+            "/usr/bin/env",
+            "HOME=/home/lordos",
+            "USER=lordos",
+            "LOGNAME=lordos",
+            f"XDG_RUNTIME_DIR={PW_RUNTIME}",
+            f"WAYLAND_DISPLAY={display}",
+            "XKB_DEFAULT_MODEL=pc105",
+            "XKB_DEFAULT_LAYOUT=us",
+        ]
+        command = [
+            "/usr/sbin/runuser",
+            "-u",
+            "lordos",
+            "--",
+            *env,
+            POWER_OVERLAY_EXE,
+            host,
+            session_id,
+        ]
+        os.makedirs(RUN_ROOT, exist_ok=True)
+        log_path = os.path.join(RUN_ROOT, "power-overlay.log")
+        try:
+            with open(log_path, "ab", buffering=0) as stream:
+                proc = subprocess.Popen(
+                    command,
+                    stdin=subprocess.DEVNULL,
+                    stdout=stream,
+                    stderr=subprocess.STDOUT,
+                    close_fds=True,
+                    start_new_session=True,
+                )
+        except OSError as exc:
+            return False, str(exc)
+        self.overlay_process = proc
+        self.overlay_session_id = session_id
+        self.overlay_host = host
+        self.overlay_lease_until = time.monotonic() + POWER_OVERLAY_GRACE_S
+        self.write_power_state()
+        log(f"power_overlay_spawn host={host} sid={session_id} pid={proc.pid}")
+        return True, ""
+
+    def ensure_power_overlay(self):
+        need_overlay = self.menu_open or (
+            self.screen_power == "off" and self.video_managed != "dsi"
+        )
+        host = self.current_overlay_host()
+        if not need_overlay:
+            if self.overlay_process is not None:
+                log(
+                    f"power_overlay_stop reason=not_needed "
+                    f"host={self.overlay_host}"
+                )
+                self.stop_power_overlay()
+            return True, ""
+        if not host:
+            return False, "active frontend has no overlay host"
+        if (
+            self.overlay_process is not None
+            and self.overlay_process.poll() is None
+            and self.overlay_host == host
+        ):
+            return True, ""
+        if self.overlay_process is not None:
+            log(
+                f"power_overlay_replace old={self.overlay_host} new={host}"
+            )
+            self.stop_power_overlay()
+        return self.spawn_power_overlay(host)
+
+    def power_overlay_heartbeat(self, host, session_id):
+        proc = self.overlay_process
+        if (
+            proc is None
+            or proc.poll() is not None
+            or host != self.overlay_host
+            or session_id != self.overlay_session_id
+        ):
+            return False
+        self.overlay_lease_until = time.monotonic() + POWER_OVERLAY_LEASE_S
+        return True
+
+    def write_power_state(self):
+        proc = self.overlay_process
+        overlay_alive = proc is not None and proc.poll() is None
+        atomic_json(
+            POWER_STATE_PATH,
+            {
+                "version": 1,
+                "time": now_iso(),
+                "pid": os.getpid(),
+                "screen_power": self.screen_power,
+                "profile": self.sleep_profile,
+                "reason": self.screen_reason,
+                "since": self.screen_since,
+                "route": self.video_managed,
+                "backlight": {
+                    "brightness": read_text(
+                        "/sys/class/backlight/backlight/brightness"
+                    ),
+                    "bl_power": read_text(
+                        "/sys/class/backlight/backlight/bl_power"
+                    ),
+                },
+                "sleep_audio_muted": self.sleep_audio_muted,
+                "menu": {
+                    "open": self.menu_open,
+                    "selected": self.menu_selected,
+                    "items": list(POWER_MENU_ITEMS),
+                    "generation": self.menu_generation,
+                    "session_id": self.menu_session_id,
+                    "frontend": self.menu_frontend,
+                    "route": self.menu_route,
+                    "busy": self.menu_busy,
+                    "pending_open": self.pending_power_menu,
+                },
+                "overlay": {
+                    "active": overlay_alive,
+                    "host": self.overlay_host,
+                    "session_id": self.overlay_session_id,
+                    "lease_ms": max(
+                        0,
+                        int(
+                            (self.overlay_lease_until - time.monotonic())
+                            * 1000
+                        ),
+                    ),
+                },
+                "system": {
+                    "transition": self.system_transition,
+                    "last_action": self.system_last_action,
+                    "requested_at": self.system_requested_at,
+                    "last_error": self.system_last_error,
+                },
+            },
+        )
+
+    def set_screen_power(self, target, source):
+        if target not in ("on", "off"):
+            return False, f"invalid screen power {target}"
+        if target == self.screen_power:
+            self.write_power_state()
+            return True, ""
+        if target == "off":
+            if self.menu_open:
+                self.menu_close("screen_off")
+            self.saved_brightness = self.read_brightness()
+            self.screen_power = "off"
+            self.sleep_profile = "quick_pseudo_sleep"
+            self.screen_reason = source
+            self.screen_since = now_iso()
+            with FileLock("power.lock"):
+                if self.video_managed == "dsi":
+                    write_text(
+                        "/sys/class/backlight/backlight/bl_power", "4"
+                    )
+            self.set_sleep_audio_muted(True)
+            ok, err = self.ensure_power_overlay()
+            if not ok:
+                self.system_last_error = f"overlay: {err}"
+            log(
+                f"screen_power off source={source} "
+                f"route={self.video_managed} overlay={ok}"
+            )
+            self.write_states()
+            return True, ""
+
+        self.screen_power = "on"
+        self.sleep_profile = "awake"
+        self.screen_reason = source
+        self.screen_since = now_iso()
+        with FileLock("power.lock"):
+            if self.video_managed == "dsi":
+                write_text(
+                    "/sys/class/backlight/backlight/brightness",
+                    str(max(1, min(100, int(self.saved_brightness)))),
+                )
+                write_text("/sys/class/backlight/backlight/bl_power", "0")
+            elif self.video_managed == "hdmi":
+                write_text("/sys/class/backlight/backlight/bl_power", "4")
+        self.set_sleep_audio_muted(False)
+        self.ensure_power_overlay()
+        log(
+            f"screen_power on source={source} "
+            f"route={self.video_managed} brightness={self.saved_brightness}"
+        )
+        self.write_states()
+        return True, ""
+
+    def menu_close(self, reason, terminate_overlay=True):
+        was_open = self.menu_open
+        self.menu_open = False
+        self.pending_power_menu = False
+        self.pending_power_menu_source = ""
+        self.pending_power_menu_since = 0.0
+        self.menu_busy = False
+        self.menu_opened_at = 0.0
+        self.menu_selected = "continue"
+        self.menu_generation += 1
+        self.menu_frontend = ""
+        self.menu_route = ""
+        if was_open:
+            log(f"power_menu_close reason={reason}")
+        self.write_power_state()
+        if self.screen_power == "on":
+            if terminate_overlay:
+                self.stop_power_overlay()
+        else:
+            self.ensure_power_overlay()
+
+    def start_power_menu(self, source):
+        if self.screen_power == "off":
+            self.set_screen_power("on", "menu_open_wake")
+        if self.menu_open:
+            return True, ""
+        self.pending_power_menu = False
+        self.pending_power_menu_source = ""
+        self.pending_power_menu_since = 0.0
+        host = self.current_overlay_host()
+        if not host:
+            return False, "active frontend cannot host power menu"
+        self.menu_generation += 1
+        self.menu_session_id = (
+            f"{os.getpid()}-{int(time.time() * 1000)}-"
+            f"{self.menu_generation}"
+        )
+        self.menu_open = True
+        self.menu_selected = "continue"
+        self.menu_busy = False
+        self.menu_opened_at = time.monotonic()
+        self.menu_frontend = self.current_frontend()
+        self.menu_route = self.video_managed
+        self.write_power_state()
+        ok, err = self.ensure_power_overlay()
+        if not ok:
+            self.menu_open = False
+            self.menu_generation += 1
+            self.write_power_state()
+            return False, err
+        log(
+            f"power_menu_open source={source} host={host} "
+            f"sid={self.menu_session_id} route={self.menu_route}"
+        )
+        self.write_states()
+        return True, ""
+
+    def power_menu_defer_reason(self):
+        now = time.monotonic()
+        if self.ui_transition_active or self.video_transition_active:
+            return "route_or_frontend_transition"
+        if self.video_candidate in ("hdmi", "dsi"):
+            if self.video_candidate != self.video_managed:
+                return "video_candidate_changing"
+            if now - self.video_candidate_since < POWER_MENU_STABLE_S:
+                return "video_route_settling"
+        if self.video_hot_fallback_deadline and now < self.video_hot_fallback_deadline:
+            return "hotplug_fallback_wait"
+        if not self.current_overlay_host():
+            return "frontend_not_ready"
+        return ""
+
+    def request_power_menu(self, source):
+        if self.menu_open:
+            return True, ""
+        if self.screen_power == "off":
+            self.set_screen_power("on", "menu_open_wake")
+        reason = self.power_menu_defer_reason()
+        if reason:
+            if not self.pending_power_menu:
+                self.pending_power_menu = True
+                self.pending_power_menu_source = source
+                self.pending_power_menu_since = time.monotonic()
+                log(f"power_menu_deferred source={source} reason={reason}")
+                self.write_power_state()
+            return True, ""
+        return self.start_power_menu(source)
+
+    def execute_system_action(self, action, source):
+        if action not in ("reboot", "poweroff"):
+            return False, f"invalid system action {action}"
+        if self.system_transition == "pending":
+            return False, "system action already pending"
+        self.system_transition = "pending"
+        self.system_last_action = action
+        self.system_last_error = ""
+        self.system_requested_at = now_iso()
+        if self.menu_open:
+            self.menu_busy = True
+            self.menu_generation += 1
+        self.write_power_state()
+        log(
+            f"system_action_request action={action} source={source} "
+            f"frontend={self.current_frontend()}"
+        )
+        try:
+            result = subprocess.run(
+                ["systemctl", "--no-block", action],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                timeout=5,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            detail = str(exc)
+            rc = -1
+        else:
+            rc = result.returncode
+            detail = " | ".join(result.stdout.strip().splitlines()[-4:])
+        if rc != 0:
+            self.system_transition = "failed"
+            self.system_last_error = detail or f"systemctl rc={rc}"
+            self.menu_busy = False
+            if self.menu_open:
+                self.menu_generation += 1
+            log(
+                f"system_action_failed action={action} source={source} "
+                f"rc={rc} error={self.system_last_error!r}"
+            )
+            self.write_states()
+            return False, self.system_last_error
+        self.system_transition = "sent"
+        log(
+            f"system_action_sent action={action} source={source} "
+            f"detail={detail!r}"
+        )
+        self.write_states()
+        return True, ""
+
+    def menu_handle_input(self, action, session_id=""):
+        if not self.menu_open:
+            return False, "power menu is closed"
+        if session_id and session_id != self.menu_session_id:
+            return False, "stale menu session"
+        if self.menu_busy:
+            return False, "power menu is busy"
+        if (
+            action in ("accept", "cancel")
+            and time.monotonic() - self.menu_opened_at
+            < POWER_MENU_CONFIRM_GUARD_S
+        ):
+            return False, "confirm guard"
+        if action == "cancel":
+            self.menu_close("cancel")
+            return True, ""
+        if action in ("next", "previous"):
+            items = list(POWER_MENU_ITEMS)
+            index = items.index(self.menu_selected)
+            index += 1 if action == "next" else -1
+            self.menu_selected = items[index % len(items)]
+            self.menu_generation += 1
+            log(
+                f"power_menu_select selected={self.menu_selected} "
+                f"generation={self.menu_generation}"
+            )
+            self.write_power_state()
+            return True, ""
+        if action != "accept":
+            return False, f"invalid menu input {action}"
+        selected = self.menu_selected
+        if selected == "continue":
+            self.menu_close("continue")
+            return True, ""
+        self.menu_busy = True
+        self.menu_generation += 1
+        self.write_power_state()
+        ok, err = self.execute_system_action(selected, "power_menu")
+        if not ok:
+            return False, err
+        return True, ""
+
+    def power_short(self, source):
+        if self.pending_power_menu and not self.menu_open:
+            self.pending_power_menu = False
+            self.pending_power_menu_source = ""
+            self.pending_power_menu_since = 0.0
+            log(f"power_menu_cancel reason=power_short source={source}")
+        if self.menu_open:
+            self.menu_close("power_short")
+            return True, ""
+        target = "on" if self.screen_power == "off" else "off"
+        return self.set_screen_power(target, source)
+
+    def power_long(self, source):
+        return self.request_power_menu(source)
+
+    def power_step(self):
+        if self.pending_power_menu and not self.menu_open:
+            pending_age = time.monotonic() - self.pending_power_menu_since
+            if pending_age > POWER_MENU_DEFER_MAX_S:
+                log(
+                    f"power_menu_deferred_expired source={self.pending_power_menu_source} "
+                    f"age_ms={int(pending_age * 1000)}"
+                )
+                self.pending_power_menu = False
+                self.pending_power_menu_source = ""
+                self.pending_power_menu_since = 0.0
+                self.write_power_state()
+            elif not self.power_menu_defer_reason():
+                source = self.pending_power_menu_source or "deferred"
+                ok, err = self.start_power_menu(source)
+                if ok:
+                    log(
+                        f"power_menu_deferred_open source={source} "
+                        f"wait_ms={int(pending_age * 1000)}"
+                    )
+                elif pending_age <= POWER_MENU_DEFER_MAX_S:
+                    self.pending_power_menu = True
+                    self.pending_power_menu_source = source
+                    self.pending_power_menu_since = time.monotonic() - pending_age
+        if self.menu_open and (
+            self.ui_transition_active
+            or self.video_transition_active
+            or self.current_frontend() != self.menu_frontend
+            or self.video_managed != self.menu_route
+        ):
+            self.menu_close("route_or_frontend_changed")
+
+        need_overlay = self.menu_open or (
+            self.screen_power == "off" and self.video_managed != "dsi"
+        )
+        if need_overlay:
+            now = time.monotonic()
+            proc = self.overlay_process
+            alive = proc is not None and proc.poll() is None
+            if proc is not None and (
+                not alive or now >= self.overlay_lease_until
+            ):
+                reason = "overlay_exit" if not alive else "overlay_lease_timeout"
+                log(f"power_overlay_failed reason={reason}")
+                if self.menu_open:
+                    self.menu_close(reason)
+                if self.screen_power == "off":
+                    self.set_screen_power("on", reason)
+                return
+            ok, err = self.ensure_power_overlay()
+            if not ok:
+                if self.menu_open:
+                    self.menu_close(f"overlay_unsupported:{err}")
+                elif self.screen_power == "off":
+                    self.set_screen_power("on", "overlay_unsupported")
+        elif self.overlay_process is not None:
+            self.stop_power_overlay()
+
+    def set_ui_desired(self, target, source):
+        if target not in FRONTENDS:
+            return False, f"unsupported frontend {target}"
+        current = self.ui_desired.get("frontend")
+        if current == target:
+            return True, ""
+        if self.menu_open:
+            self.menu_close("ui_switch")
+        self.ui_desired["frontend"] = target
+        atomic_json(UI_DESIRED_PATH, self.ui_desired)
+        self.ui_retry_after = 0.0
+        self.ui_last_error = ""
+        log(f"ui_switch_request desired={target} previous={current} source={source}")
+        return True, ""
+
+    def desired_route_for_ui(self):
+        snapshot = self.observe_video()
+        if not self.video_desired.get("dock_on_connect", True):
+            route = "dsi" if snapshot["dsi"]["status"] == "connected" else "none"
+        else:
+            route = self.desired_video_route(snapshot)
+        if route in ("hdmi", "dsi"):
+            return route
+        if self.video_managed in ("hdmi", "dsi"):
+            return self.video_managed
+        return "dsi"
+
+    def ui_step(self):
+        if self.ui_transition_active:
+            return False
+        now = time.monotonic()
+        if now < self.ui_retry_after:
+            return False
+        actual = self.current_frontend()
+        desired = self.ui_desired.get("frontend", "es")
+        if actual == desired:
+            if actual in FRONTENDS and self.ui_state == "STARTING":
+                self.ui_state = "ACTIVE"
+            return False
+        route = self.desired_route_for_ui()
+        reason = (
+            "ui_switch"
+            if actual in FRONTENDS or actual == "both"
+            else "frontend_start"
+        )
+        ok, err = self.frontend_transition(desired, route, reason)
+        if not ok and err:
+            self.ui_last_error = err
+        return ok
+
+    def execute_ui(self, line):
+        parts = line.strip().split()
+        if not parts:
+            return "ERR empty request\n"
+        if parts[0] == "GET" and len(parts) == 1:
+            return self.ui_format_state()
+        if parts[0] == "SETVOL" and len(parts) == 2:
+            try:
+                value = int(parts[1])
+            except ValueError:
+                return "ERR invalid volume\n"
+            if value < 0 or value > 255:
+                return "ERR volume out of range\n"
+            ok, err = self.update_active_audio_volume(value=value)
+            return self.ui_format_state() if ok else f"ERR {err}\n"
+        if parts[0] == "SETMUTE" and len(parts) == 2:
+            if parts[1] not in ("0", "1"):
+                return "ERR invalid mute\n"
+            ok, err = self.update_active_audio_volume(
+                muted=parts[1] == "1"
+            )
+            return self.ui_format_state() if ok else f"ERR {err}\n"
+        if parts[0] == "SWITCH" and len(parts) == 2:
+            ok, err = self.set_ui_desired(parts[1], "ui.sock")
+            return "OK queued\n" if ok else f"ERR {err}\n"
+        if parts[0] == "SCREEN" and len(parts) == 2:
+            ok, err = self.set_screen_power(parts[1], "ui.sock")
+            return "OK\n" if ok else f"ERR {err}\n"
+        if parts[0] == "SYSTEM" and len(parts) == 2:
+            ok, err = self.execute_system_action(parts[1], "ui.sock")
+            return "OK\n" if ok else f"ERR {err}\n"
+        if parts[0] == "HOST" and len(parts) == 3:
+            ok = self.power_overlay_heartbeat(parts[1], parts[2])
+            return "OK\n" if ok else "ERR stale host session\n"
+        if parts[0] == "MENU" and len(parts) == 2:
+            action = parts[1]
+            if action == "open":
+                ok, err = self.start_power_menu("ui.sock")
+            elif action == "close":
+                self.menu_close("ui.sock")
+                ok, err = True, ""
+            else:
+                ok, err = self.menu_handle_input(action)
+            return "OK\n" if ok else f"ERR {err}\n"
+        return "ERR unknown request\n"
+
+    def handle_ui(self, conn):
+        try:
+            cred = conn.getsockopt(
+                socket.SOL_SOCKET,
+                socket.SO_PEERCRED,
+                struct.calcsize("3i"),
+            )
+            _, uid, _ = struct.unpack("3i", cred)
+            if uid not in self.ui_allowed_uids:
+                response = "ERR unauthorized\n"
+            else:
+                conn.settimeout(0.5)
+                data = b""
+                while b"\n" not in data and len(data) < 256:
+                    chunk = conn.recv(256)
+                    if not chunk:
+                        break
+                    data += chunk
+                response = self.execute_ui(
+                    data.decode("ascii", "replace")
+                )
+        except (OSError, ValueError) as exc:
+            response = f"ERR {exc}\n"
+        try:
+            conn.sendall(response.encode("ascii", "replace"))
+        except OSError:
+            pass
+
+    def amixer_int(self, numid):
+        rc, output = run_amixer(["cget", f"numid={numid}"])
+        if rc != 0:
+            return None, output
+        match = re.search(r": values=(\d+)(?:,(\d+))?", output)
+        if not match:
+            return None, output
+        return int(match.group(1)), ""
+
+    def amixer_switch(self, numid):
+        rc, output = run_amixer(["cget", f"numid={numid}"])
+        if rc != 0:
+            return None, output
+        match = re.search(r": values=(on|off)\b", output)
+        if not match:
+            return None, output
+        return match.group(1) == "on", ""
+
+    def amixer_set(self, numid, value):
+        rc, output = run_amixer(["cset", f"numid={numid}", value])
+        if rc != 0:
+            return False, output or f"amixer numid={numid} rc={rc}"
+        return True, ""
+
+    def snapshot_route_volume(self, route):
+        if route == "headphones":
+            volume_id, switch_id = 4, 3
+        elif route == "hdmi":
+            volume_id, switch_id = 14, 18
+        elif route == "speaker":
+            volume_id, switch_id = 9, 13
+        else:
+            return True, ""
+        volume, err = self.amixer_int(volume_id)
+        if volume is None:
+            return False, err
+        enabled, err = self.amixer_switch(switch_id)
+        if enabled is None:
+            return False, err
+        self.audio_desired["volumes"][route] = {
+            "value": volume,
+            "muted": not enabled,
+        }
+        atomic_json(AUDIO_DESIRED_PATH, self.audio_desired)
+        return True, ""
+
+    def apply_route_volume(self, route):
+        setting = self.audio_desired["volumes"][route]
+        value = stereo(setting["value"])
+        switch = "off" if (setting["muted"] or self.sleep_audio_muted) else "on"
+        writes = []
+        if route == "headphones":
+            writes = [(13, "on"), (9, stereo(255)), (4, value), (3, switch)]
+        elif route == "hdmi":
+            writes = [
+                (14, value),
+                (15, value),
+                (16, value),
+                (17, value),
+                (18, switch),
+            ]
+        elif route == "speaker":
+            writes = [(9, value), (13, switch)]
+        else:
+            return False, f"unknown route {route}"
+        for numid, val in writes:
+            ok, err = self.amixer_set(numid, val)
+            if not ok:
+                return False, err
+        return True, ""
+
+    def apply_audio_route(self, route):
+        target = ROUTES[route]
+        with FileLock("audio.lock"):
+            errors = []
+            if (
+                self.audio_applied != route
+                and self.audio_applied != "none"
+                and self.audio_snapshot_route != route
+            ):
+                ok, err = self.snapshot_route_volume(self.audio_applied)
+                if ok:
+                    self.audio_snapshot_route = route
+                else:
+                    errors.append(f"volume snapshot: {err}")
+
+            pcm_ok, pcm_err = self.write_asound_default(target["pcm"])
+            if not pcm_ok:
+                errors.append(pcm_err)
+            else:
+                self.audio_applied_pcm = target["pcm"]
+
+            pw_ok, pw_err = self.set_pipewire_default(target["sink_name"])
+            if pw_ok:
+                self.audio_applied_sink = target["sink_name"]
+                self.audio_pw_pending = False
+            else:
+                if pw_err == "pipewire.service not active":
+                    self.audio_pw_pending = True
+                else:
+                    errors.append(pw_err)
+
+            mixer_ok = False
+            if pcm_ok and not errors:
+                mixer_ok, mixer_err = self.apply_route_volume(route)
+                if not mixer_ok:
+                    errors.append(f"mixer: {mixer_err}")
+
+            self.audio_last_error = " | ".join(errors)
+            if pcm_ok and mixer_ok and (pw_ok or self.audio_pw_pending) and not errors:
+                previous = self.audio_applied
+                self.audio_applied = route
+                self.audio_snapshot_route = None
+                self.audio_retry_after = (
+                    time.monotonic() + 2.0
+                    if self.audio_pw_pending
+                    else 0.0
+                )
+                if previous != route:
+                    self.audio_switches += 1
+                    log(
+                        f"audio_route_change seq={self.audio_switches} "
+                        f"from={previous} to={route} "
+                        f"pcm={target['pcm']} sink={target['sink_name']} "
+                        f"pipewire_pending={int(self.audio_pw_pending)} "
+                        f"reason=headset:{int(self.audio_headsets)},"
+                        f"docked_eld:{int(self.audio_docked_eld)}"
+                    )
+                return True
+            self.audio_retry_after = time.monotonic() + 2.0
+            log(
+                f"audio_apply_pending route={route} "
+                f"error={self.audio_last_error}"
+            )
+            return False
+
+    def audio_step(self, snapshot, now, force=False, docked_override=None):
+        self.audio_headsets = self.headset_present()
+        self.audio_docked_eld = self.audio_docked_ready(
+            snapshot, override=docked_override
+        )
+        candidate = self.desired_audio_route(
+            self.audio_headsets, self.audio_docked_eld
+        )
+        if candidate != self.audio_candidate:
+            previous = self.audio_candidate
+            self.audio_candidate = candidate
+            self.audio_candidate_since = now
+            log(
+                f"audio_candidate={candidate} from={previous} "
+                f"headset={int(self.audio_headsets)} "
+                f"docked_eld={int(self.audio_docked_eld)}"
+            )
+        target = ROUTES[candidate]
+        needs_apply = (
+            self.audio_applied != candidate
+            or self.audio_applied_pcm != target["pcm"]
+            or self.audio_applied_sink != target["sink_name"]
+            or self.audio_pw_pending
+            or bool(self.audio_last_error)
+        )
+        stable = now - self.audio_candidate_since
+        if (
+            needs_apply
+            and (force or stable >= self.args.audio_debounce)
+            and (force or now >= self.audio_retry_after)
+        ):
+            self.apply_audio_route(candidate)
+
+    def write_video_state(self, snapshot):
+        actual = self.enabled_video_route(snapshot)
+        route = (
+            "docked"
+            if actual == "hdmi"
+            else "handheld"
+            if actual == "dsi"
+            else "off"
+        )
+        atomic_json(
+            os.path.join(STATE_ROOT, "video.json"),
+            {
+                "version": 1,
+                "time": now_iso(),
+                "pid": os.getpid(),
+                "route": route,
+                "es_compositor": self.es_compositor,
+                "managed_route": self.video_managed,
+                "target_route": self.video_target,
+                "power": "on"
+                if snapshot["dsi"]["dpms"] == "On"
+                or snapshot["hdmi"]["dpms"] == "On"
+                else "off",
+                "transition": {
+                    "seq": self.video_transition_seq,
+                    "from": self.video_managed,
+                    "to": self.video_target,
+                    "active": self.video_transition_active,
+                },
+                "transition_seq": self.video_transition_seq,
+                "completed_transitions": self.video_completed,
+                "hot_adopts": self.video_hot_adopts,
+                "failed_transitions": self.video_failed,
+                "consecutive_failures": self.video_failures,
+                "awaiting_login": self.video_awaiting_login,
+                "desktop_ready": self.video_desktop_ready,
+                "pending_transition": self.video_pending_transition,
+                "candidate": self.video_candidate,
+                "dsi": snapshot["dsi"],
+                "hdmi": snapshot["hdmi"],
+                "eld_lpcm": snapshot["eld_lpcm"],
+                "backlight": {
+                    "brightness": snapshot["brightness"],
+                    "bl_power": snapshot["bl_power"],
+                    "saved_brightness": self.saved_brightness,
+                },
+                "reason": self.video_last_reason,
+                "last_error": self.video_last_error,
+                "lordos_monitor": self.lordos_monitor_user(),
+            },
+        )
+
+    def write_audio_state(self):
+        target = ROUTES.get(self.audio_candidate)
+        atomic_json(
+            os.path.join(STATE_ROOT, "audio.json"),
+            {
+                "version": 1,
+                "time": now_iso(),
+                "pid": os.getpid(),
+                "desired_mode": self.audio_desired["mode"],
+                "candidate": self.audio_candidate,
+                "route": self.audio_applied,
+                "candidate_age_ms": int(
+                    (time.monotonic() - self.audio_candidate_since) * 1000
+                ),
+                "available": {
+                    "headphones": self.audio_headsets,
+                    "hdmi": self.audio_docked_eld,
+                    "speaker": True,
+                },
+                "target_pcm": self.audio_applied_pcm,
+                "expected_pcm": target["pcm"] if target else "",
+                "pipewire_sink": self.audio_applied_sink,
+                "expected_sink": target["sink_name"] if target else "",
+                "pipewire_pending": self.audio_pw_pending,
+                "pending": self.audio_applied != self.audio_candidate,
+                "raw_existing_streams": "next_stream_only",
+                "pipewire_existing_streams": "follow_default",
+                "switches": self.audio_switches,
+                "volumes": self.audio_desired["volumes"],
+                "last_error": self.audio_last_error,
+            },
+        )
+
+    def write_ui_state(self):
+        drm_clients = [
+            x
+            for x in read_text("/sys/kernel/debug/dri/0/clients").splitlines()
+            if x.strip()
+        ]
+        lordos_active = service_active(LORDOS_SERVICE)
+        es_unit = self.es_service_name()
+        es_active = service_active(es_unit)
+        cage_active = service_active(CAGE_SERVICE)
+        es_pids = self.unit_cgroup_procs(es_unit) if es_active else []
+        atomic_json(
+            os.path.join(STATE_ROOT, "ui.json"),
+            {
+                "version": 1,
+                "time": now_iso(),
+                "pid": os.getpid(),
+                "desired_frontend": self.ui_desired["frontend"],
+                "state": self.ui_state,
+                "frontend": self.current_frontend(),
+                "service_active": lordos_active,
+                "lordos_active": lordos_active,
+                "es_active": es_active,
+                "es_service": es_unit,
+                "es_compositor": self.es_compositor,
+                "cage_active": cage_active,
+                "es_ready": self.es_drm_ready(),
+                "es_busy": self.es_game_running(),
+                "es_processes": len(set(es_pids)),
+                "greeter_running": self.greeter_running(),
+                "logged_in": self.lordos_monitor_user() == "lordos",
+                "monitor": self.lordos_monitor_user(),
+                "drm_clients": max(0, len(drm_clients) - 1),
+                "drm_released": len(drm_clients) <= 1,
+                "transition_seq": self.video_transition_seq,
+                "transition_active": self.ui_transition_active,
+                "consecutive_failures": self.ui_failures,
+                "last_error": self.ui_last_error or self.video_last_error,
+            },
+        )
+
+    def write_states(self):
+        self.write_video_state(self.last_video)
+        self.write_audio_state()
+        self.write_ui_state()
+        self.write_power_state()
+        atomic_json(
+            os.path.join(STATE_ROOT, "status.json"),
+            self.build_status(),
+        )
+
+    def build_status(self):
+        video = read_json(os.path.join(STATE_ROOT, "video.json")) or {}
+        audio = read_json(os.path.join(STATE_ROOT, "audio.json")) or {}
+        ui = read_json(os.path.join(STATE_ROOT, "ui.json")) or {}
+        power = read_json(POWER_STATE_PATH) or {}
+        return {
+            "version": VERSION,
+            "time": now_iso(),
+            "pid": os.getpid(),
+            "es_compositor": self.es_compositor,
+            "video": video,
+            "audio": audio,
+            "ui": ui,
+            "power": power,
+        }
+
+    def start_control_socket(self):
+        os.makedirs(RUN_ROOT, exist_ok=True)
+        try:
+            os.unlink(CONTROL_SOCKET)
+        except OSError:
+            pass
+        server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        server.bind(CONTROL_SOCKET)
+        os.chmod(CONTROL_SOCKET, 0o660)
+        server.listen(8)
+        server.setblocking(False)
+        self.server = server
+
+        try:
+            os.unlink(UI_SOCKET)
+        except OSError:
+            pass
+        ui_server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        ui_server.bind(UI_SOCKET)
+        try:
+            lordos = pwd.getpwnam("lordos")
+            os.chown(UI_SOCKET, 0, lordos.pw_gid)
+        except KeyError:
+            pass
+        os.chmod(UI_SOCKET, 0o660)
+        ui_server.listen(8)
+        ui_server.setblocking(False)
+        self.ui_server = ui_server
+
+    def handle_control(self, conn):
+        try:
+            conn.settimeout(0.5)
+            data = b""
+            while b"\n" not in data and len(data) < 65536:
+                chunk = conn.recv(4096)
+                if not chunk:
+                    break
+                data += chunk
+            request = json.loads(data.decode("utf-8") or "{}")
+        except (OSError, ValueError) as exc:
+            response = {"ok": False, "error": f"bad request: {exc}"}
+        else:
+            response = self.execute_control(request)
+        try:
+            conn.sendall(
+                (json.dumps(response, ensure_ascii=False) + "\n").encode()
+            )
+        except OSError:
+            pass
+
+    def execute_control(self, request):
+        cmd = request.get("cmd")
+        if cmd == "ping":
+            return {"ok": True, "pong": now_iso()}
+        if cmd == "status":
+            return {"ok": True, "state": self.build_status()}
+        if cmd == "reconcile":
+            log("control_reconcile")
+            self.ui_step()
+            self.video_step()
+            self.audio_step(self.last_video, time.monotonic(), force=True)
+            self.write_states()
+            return {"ok": True, "state": self.build_status()}
+        if cmd == "audio-volume":
+            route = request.get("route")
+            if route not in ROUTES:
+                return {"ok": False, "error": "invalid route"}
+            try:
+                value = int(request.get("value"))
+            except (TypeError, ValueError):
+                return {"ok": False, "error": "invalid value"}
+            item = self.audio_desired["volumes"][route]
+            item["value"] = max(0, min(255, value))
+            if "muted" in request:
+                item["muted"] = bool(request["muted"])
+            atomic_json(AUDIO_DESIRED_PATH, self.audio_desired)
+            if self.audio_applied == route:
+                ok, err = self.apply_route_volume(route)
+                self.audio_last_error = "" if ok else err
+            log(
+                f"control_audio_volume route={route} value={item['value']} "
+                f"muted={int(item['muted'])}"
+            )
+            self.write_states()
+            return {"ok": True, "state": self.build_status()}
+        if cmd == "ui-switch":
+            target = request.get("target")
+            ok, err = self.set_ui_desired(target, "control.sock")
+            if not ok:
+                return {"ok": False, "error": err}
+            return {
+                "ok": True,
+                "queued": self.current_frontend() != target,
+                "state": self.build_status(),
+            }
+        if cmd == "power-short":
+            ok, err = self.power_short(request.get("source", "control.sock"))
+            if not ok:
+                return {"ok": False, "error": err}
+            return {"ok": True, "state": self.build_status()}
+        if cmd == "power-long":
+            ok, err = self.power_long(request.get("source", "control.sock"))
+            if not ok:
+                return {"ok": False, "error": err}
+            return {"ok": True, "state": self.build_status()}
+        if cmd == "screen-set":
+            ok, err = self.set_screen_power(
+                request.get("target"), request.get("source", "control.sock")
+            )
+            if not ok:
+                return {"ok": False, "error": err}
+            return {"ok": True, "state": self.build_status()}
+        if cmd == "power-menu":
+            action = request.get("action")
+            if action == "open":
+                ok, err = self.start_power_menu(
+                    request.get("source", "control.sock")
+                )
+            elif action == "close":
+                self.menu_close(request.get("reason", "control.sock"))
+                ok, err = True, ""
+            else:
+                return {"ok": False, "error": "action must be open or close"}
+            if not ok:
+                return {"ok": False, "error": err}
+            return {"ok": True, "state": self.build_status()}
+        if cmd == "menu-input":
+            ok, err = self.menu_handle_input(
+                request.get("action"), request.get("session_id", "")
+            )
+            if not ok:
+                return {"ok": False, "error": err}
+            return {"ok": True, "state": self.build_status()}
+        if cmd == "system-action":
+            ok, err = self.execute_system_action(
+                request.get("action"),
+                request.get("source", "control.sock"),
+            )
+            if not ok:
+                return {"ok": False, "error": err}
+            return {"ok": True, "state": self.build_status()}
+        return {"ok": False, "error": f"unknown command {cmd}"}
+
+    def drain_netlink(self):
+        events = []
+        if self.netlink is None:
+            return events
+        while True:
+            try:
+                raw = self.netlink.recv(16384)
+            except BlockingIOError:
+                break
+            except OSError:
+                break
+            text = raw.decode("utf-8", "replace")
+            fields = {}
+            for part in text.split("\0"):
+                if "=" in part:
+                    key, value = part.split("=", 1)
+                    fields[key] = value
+            if fields.get("SUBSYSTEM") == "drm":
+                events.append(fields.get("ACTION", ""))
+        return events
+
+    def run(self):
+        signal.signal(signal.SIGTERM, on_stop)
+        signal.signal(signal.SIGINT, on_stop)
+        self.start_control_socket()
+
+        active_frontend = self.current_frontend()
+        self.ui_state = "ACTIVE" if active_frontend in FRONTENDS else "STARTING"
+        self.video_desktop_ready = self.frontend_ready(
+            active_frontend, self.video_managed, self.last_video
+        )
+        if active_frontend == "lordos" and self.greeter_running():
+            self.video_awaiting_login = True
+            self.video_target = self.video_managed
+        if self.ui_desired.get("frontend") != active_frontend:
+            self.ui_step()
+            self.last_video = self.observe_video()
+        active_frontend = self.current_frontend()
+        if active_frontend in FRONTENDS and not self.ui_transition_active:
+            self.ui_state = "ACTIVE"
+        self.video_step()
+        self.audio_step(self.last_video, time.monotonic(), force=True)
+        with FileLock("power.lock"):
+            self.apply_backlight(self.video_managed)
+        self.set_sleep_audio_muted(False)
+        self.power_step()
+        self.write_states()
+        log(
+            f"stated_start version={VERSION} video={self.video_managed} "
+            f"audio={self.audio_applied} ui={self.ui_state}"
+        )
+
+        next_video = time.monotonic() + self.args.video_poll
+        next_audio = time.monotonic()
+        next_ui = time.monotonic() + 0.5
+        next_power = time.monotonic()
+        next_write = 0.0
+        while not stop_requested:
+            read_fds = [self.server, self.ui_server]
+            if self.netlink is not None:
+                read_fds.append(self.netlink)
+            readable, _, _ = select.select(read_fds, [], [], 0.2)
+
+            if self.server in readable:
+                while True:
+                    try:
+                        conn, _ = self.server.accept()
+                    except BlockingIOError:
+                        break
+                    with conn:
+                        self.handle_control(conn)
+            if self.ui_server in readable:
+                while True:
+                    try:
+                        conn, _ = self.ui_server.accept()
+                    except BlockingIOError:
+                        break
+                    with conn:
+                        self.handle_ui(conn)
+            if self.netlink is not None and self.netlink in readable:
+                events = self.drain_netlink()
+                if events:
+                    log(f"uevent count={len(events)} subsystem=drm")
+                    self.video_step()
+                    next_video = time.monotonic() + self.args.video_poll
+
+            now = time.monotonic()
+            if now >= next_ui:
+                self.ui_step()
+                next_ui = time.monotonic() + 0.5
+                now = time.monotonic()
+
+            if now >= next_video:
+                self.video_step()
+                next_video = time.monotonic() + self.args.video_poll
+                now = time.monotonic()
+
+            if now >= next_audio:
+                self.audio_step(self.last_video, now)
+                next_audio = time.monotonic() + self.args.audio_poll
+
+            if time.monotonic() >= next_power:
+                self.power_step()
+                next_power = time.monotonic() + 0.2
+
+            if time.monotonic() >= next_write:
+                self.write_states()
+                next_write = time.monotonic() + 1.0
+
+        log("stated_stopping")
+        self.stop_power_overlay()
+        self.finish_splash_bridge("shutdown")
+        self.write_states()
+        return 0
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--video-debounce", type=float, default=0.5)
+    parser.add_argument("--audio-debounce", type=float, default=0.4)
+    parser.add_argument("--video-poll", type=float, default=1.0)
+    parser.add_argument("--audio-poll", type=float, default=0.2)
+    args = parser.parse_args()
+    try:
+        bind_path = fbcon_bind_path()
+        if bind_path:
+            unbound = write_text(bind_path, "0")
+            log(
+                f"fbcon_unbind path={bind_path} ok={int(unbound)}"
+            )
+        cleared, detail = clear_fb0()
+        log(f"fb0_clear ok={int(cleared)} detail={detail}")
+        supervisor = A20Stated()
+        supervisor.args = args
+        return supervisor.run()
+    except Exception as exc:
+        log(f"fatal: {type(exc).__name__}: {exc}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -47,6 +47,8 @@ Module.symvers
 *.log
 *.tmp
 *.swp
+__pycache__/
+*.pyc
 Thumbs.db
 desktop.ini
 /NUL
