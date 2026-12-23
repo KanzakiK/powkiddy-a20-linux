@@ -10,3 +10,10 @@ runtime_artifact = "/opt/a20/emulation/cores/mednafen_pce_fast_libretro.so"
 runtime_sha256 = "8d627d8ccbb629cd346489c185e10a6e82834885ec26a24c27a9623bb5a81c27"
 library_version = "v1.31.0.0"
 source_provenance = "Recovered from the core version string; board binary was built with Ubuntu GCC 12.4."
+
+[verified_build]
+script = "build/build-beetle-pce-fast.sh"
+artifact_sha256 = "5b28809a742b6a4eb786476bd96b83bc79ad1bccfda445d739f4c6bbf7b964dd"
+bit_exact_to_board = false
+library_version = "v1.31.0.0"
+compiler_comment = "GCC: (Debian 14.2.0-19) 14.2.0"

@@ -38,7 +38,7 @@ verify_component() {
         die "$component is at $actual, expected $expected"
 
     if [ "$component" != "linux" ]; then
-        [ -z "$(git -C "$repo" status --porcelain --ignore-submodules=all)" ] ||
+        git -C "$repo" diff --quiet --ignore-submodules=all ||
             die "$component working tree is dirty"
     fi
 }
