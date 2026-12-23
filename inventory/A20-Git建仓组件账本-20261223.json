@@ -283,6 +283,11 @@
             "path": "dtb-work/a20-lordos-0.8.10-hot-display-head.patch",
             "sha256": "09db602302d07a28516b0b644cb51592414aa6cac49150902e4ef9a84c824c4f",
             "apply_check_on_tag": true
+          },
+          {
+            "path": "patches/lordos/0004-a20-remove-udev-settle.patch",
+            "sha256": "e87f0572e15ac706b508517a99ccf4402151eb291f2af6a77f0894f426ff6d9e",
+            "apply_check_on_tag": true
           }
         ],
         "build_flags": ["RELEASE=1", "SESSIOND=0", "GPU=1"]

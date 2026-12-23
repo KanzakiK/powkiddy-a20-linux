@@ -1,0 +1,14 @@
+diff --git a/tools/iso/rootfs/etc/systemd/system/lordos.service b/tools/iso/rootfs/etc/systemd/system/lordos.service
+index 99490de..ec8fd9f 100644
+--- a/tools/iso/rootfs/etc/systemd/system/lordos.service
++++ b/tools/iso/rootfs/etc/systemd/system/lordos.service
+@@ -1,8 +1,7 @@
+ [Unit]
+ Description=LordOS (lord-sessiond: login screen, sessions and remote desktop)
+ Documentation=file:///usr/share/doc/lordos/README.md
+-After=systemd-user-sessions.service systemd-logind.service systemd-udev-settle.service plymouth-start.service
+-Wants=systemd-udev-settle.service
++After=systemd-user-sessions.service systemd-logind.service systemd-udev-trigger.service plymouth-start.service
+ # boot splash: ended (keeping our first frame) once LordOS is on the screen; see docs/SESSIONS.md,
+ # "Boot splash". No Conflicts= with plymouth-quit.service: that one is ordered after it instead.
+ Wants=lordos-splash-quit.service

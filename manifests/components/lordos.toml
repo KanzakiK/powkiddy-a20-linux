@@ -17,3 +17,4 @@ build_commands = [
 ]
 runtime_artifact = "/usr/lib/lordos/bin/lord-server"
 runtime_sha256 = "7dade0cde49dfebd1d80044c2836f87da438454cd7c8d329145aca0c4497b5f1"
+service_override_sha256 = "a5b966d08f8b3625d56d85abe5458fe001b012622a59c596175abe7df5accaa4"
