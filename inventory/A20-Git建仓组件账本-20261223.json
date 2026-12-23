@@ -524,11 +524,20 @@
         "sha256": "91361f1e208856b08d0a3d3098fc076ca0b9a2892888cf9b8eec3ee170600b80",
         "matches_board_source_binary": true
       },
+      "verified_build": {
+        "script": "build/build-mupen64plus-next.sh",
+        "artifact_sha256": "91361f1e208856b08d0a3d3098fc076ca0b9a2892888cf9b8eec3ee170600b80",
+        "bit_exact_to_board": true,
+        "library_version": "3.0-GLES3 8623e49",
+        "compiler_comment": "GCC: (Debian 14.2.0-19) 14.2.0",
+        "dynamic_needed_matches_board": true
+      },
       "in_repository": true,
       "repository_path": "components/mupen64plus-next",
+      "build_script": "build/build-mupen64plus-next.sh",
       "patch_path": "patches/mupen64plus-next/0001-a20-mupen64plus-next.patch",
-      "status": "B",
-      "git_action": "upstream submodule plus patch and build recipe"
+      "status": "A",
+      "git_action": "upstream submodule plus patch and verified reproducible build script"
     },
     {
       "id": "prebuilt-libretro-cores",

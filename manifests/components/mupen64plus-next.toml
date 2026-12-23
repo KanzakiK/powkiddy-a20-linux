@@ -8,3 +8,11 @@ build_system = "make"
 verified_artifact_configuration = "GLES3 (binary version string: 3.0-GLES3 8623e49)"
 runtime_artifact = "/opt/a20/emulation/cores/mupen64plus_next_libretro.so"
 runtime_sha256 = "91361f1e208856b08d0a3d3098fc076ca0b9a2892888cf9b8eec3ee170600b80"
+
+[verified_build]
+script = "build/build-mupen64plus-next.sh"
+artifact_sha256 = "91361f1e208856b08d0a3d3098fc076ca0b9a2892888cf9b8eec3ee170600b80"
+bit_exact_to_board = true
+library_version = "3.0-GLES3 8623e49"
+compiler_comment = "GCC: (Debian 14.2.0-19) 14.2.0"
+dynamic_needed_matches_board = true
