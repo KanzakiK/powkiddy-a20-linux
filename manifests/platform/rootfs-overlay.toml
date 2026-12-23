@@ -19,6 +19,18 @@ files = [
   { path = "etc/systemd/system/lordos.service.d/a20-panvk.conf", sha256 = "a3d4fbfc3b3f58740001bfa5ce81469b19e3393e770c735718300a22802dde91" },
   { path = "etc/udev/rules.d/61-mutter-ignore-etnaviv.rules", sha256 = "05a27f0a9755a2040de841f718baf84f583da40b09e44a2eaeef0ba8293b841f" },
   { path = "etc/udev/rules.d/71-lordos-kvm.rules", sha256 = "d2ba658c808128731e43a812233239fc25f4f8e40591198c26f243ef0e5ddcc9" },
+  { path = "etc/a20/es-compositor", sha256 = "50ea31e8efd48090c3ead1cd1b6bccbfd9476c9a16a88c5c8fffc85d7dda2d7b" },
+  { path = "etc/a20-retroarch.cfg", sha256 = "c79b654662e011ed60a454d910f0ad88207e80bf7f2ea98d0d47d078e00223cb" },
+  { path = "etc/a20-retroarch-hw-gl.cfg", sha256 = "fef6674c97ae2bb6563cf0f240f71c8fb77e2842415ac99f8ca3c97a37423795" },
+  { path = "etc/a20-retroarch-sw-gl.cfg", sha256 = "fef6674c97ae2bb6563cf0f240f71c8fb77e2842415ac99f8ca3c97a37423795" },
+  { path = "etc/a20-retroarch-audio-analog.cfg", sha256 = "8b8214b5c1e89309ba937205b6dd904236fb658cab07300240a3b5a3f23cf3b3" },
+  { path = "etc/a20-retroarch-audio-hdmi.cfg", sha256 = "e4a93cbc29388d6fe7146404b24d383e8d0128dd5f6c18c9320749f818dbae47" },
+  { path = "etc/a20-retroarch-audio-pipewire.cfg", sha256 = "8143f7b1963c88f2c757b4c9036a54256da3fa71647c0642485127c32bb47981" },
+  { path = "etc/a20-retroarch/autoconfig/Microsoft X-Box 360 pad.cfg", sha256 = "92a4d743e709b431f33c55ac39996186565d9cf1e6f0db287cf4667a58231463" },
+  { path = "home/lordos/.config/flycast/emu.cfg", sha256 = "372488e51418228c1d3a092272e35fb9fad3b0df810eb4eff38fc0a20171e869" },
+  { path = "home/lordos/.config/retroarch/config/Flycast/Flycast.opt", sha256 = "8d41b7e9b9cdcb51af57c697816184edc156379d68009e8a0a8f8e2b711beefe" },
+  { path = "home/lordos/.config/retroarch/config/Mupen64Plus-Next/Mupen64Plus-Next.opt", sha256 = "7895f13c565a259d4777b527ecd981cab127bcfce52488cb70a84ab9e88a9cb4" },
+  { path = "home/lordos/.config/retroarch/config/PPSSPP/PPSSPP.opt", sha256 = "c4965142fa726cb5854b25efc8fed6465b3bdebc325cdf03a1182d68ae5258d0" },
 ]
 excluded_package_owned = [
   "etc/pipewire/pipewire-pulse.conf.d/lordos-no-modules.conf",

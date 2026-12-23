@@ -12,5 +12,10 @@
 - A20 输入设备 udev 规则
 - LordOS 的 A20 自动登录、cgroup、GPU/PanVK drop-in
 - 板端保留的 etnaviv/KVM udev 调整
+- RetroArch 启动、GLES、静态音频配置和手柄自动映射
+- Flycast standalone 配置及 Flycast/Mupen64Plus-Next/PPSSPP 三份基础核心优化选项
+
+个人存档、即时存档、历史记录、金手指、截图、BIOS/ROM、Per-game `.opt` 和
+RetroArch keychain 文件不属于基础系统镜像。
 
 `lordos.service`、PipeWire/WirePlumber 的 `lordos-*` 配置由 LordOS 上游包提供，不在本层重复维护。
