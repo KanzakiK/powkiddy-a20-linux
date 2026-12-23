@@ -343,11 +343,20 @@
       "runtime": {
         "lord_server_sha256": "7dade0cde49dfebd1d80044c2836f87da438454cd7c8d329145aca0c4497b5f1"
       },
+      "verified_build": {
+        "script": "build/build-lordos.sh",
+        "artifact_sha256": "de1455f28ef8fdacbdac79939e886bf37a9f0ebf24db246f3316ccc472f21a00",
+        "compiler_comment": "GCC: (Debian 14.2.0-19) 14.2.0",
+        "dynamic_needed_matches_board": true,
+        "service_override_sha256": "a5b966d08f8b3625d56d85abe5458fe001b012622a59c596175abe7df5accaa4",
+        "service_override_matches_board": true
+      },
       "in_repository": true,
       "repository_path": "components/lordos",
+      "build_script": "build/build-lordos.sh",
       "patch_dir": "patches/lordos",
       "status": "A",
-      "git_action": "upstream submodule plus patch series"
+      "git_action": "upstream submodule plus patch series and verified chroot build script"
     },
     {
       "id": "cage",
