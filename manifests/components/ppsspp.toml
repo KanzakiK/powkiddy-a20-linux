@@ -3,7 +3,6 @@ repository = "https://github.com/hrydgard/ppsspp.git"
 checkout = "components/ppsspp"
 tag = "v1.20.4"
 base = "fa50bb1976065c4f8b1b47af227d367fe9771555"
-patch_series = []
 license = "GPL-2.0-or-later with upstream commercial-license exception"
 source_dirty = false
 build_system = "cmake"

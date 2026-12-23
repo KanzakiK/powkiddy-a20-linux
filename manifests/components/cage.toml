@@ -1,9 +1,10 @@
 id = "cage"
 repository = "https://github.com/cage-kiosk/cage.git"
+a20_repository = "https://github.com/KanzakiK/a20-cage.git"
+a20_commit = "92dc297b21476577e134b0f3625065fc0232d4d1"
 checkout = "components/cage"
 tag = "v0.2.0"
 base = "e128a9f2511644529fa47701a7147d65d9920488"
-patch_series = "patches/cage/series"
 license = "MIT"
 build_system = "meson"
 build_options = { buildtype = "release", optimization = 3, werror = true }

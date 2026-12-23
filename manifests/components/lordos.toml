@@ -1,9 +1,10 @@
 id = "lordos"
 repository = "https://github.com/lordbasex/LordOS.git"
+a20_repository = "https://github.com/KanzakiK/a20-lordos.git"
+a20_commit = "f02786219b55549ccd8e786f0537fe8c60ccb536"
 checkout = "components/lordos"
 tag = "v0.8.10-beta"
 base = "96d909e027ed36c45cd8da791a46e0db82fde1e8"
-patch_series = "patches/lordos/series"
 license = "MIT with third-party components under their own licenses"
 build_environment = [
   "RELEASE=1",

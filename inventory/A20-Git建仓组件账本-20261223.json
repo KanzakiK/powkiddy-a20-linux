@@ -6,6 +6,20 @@
     "purpose": "Git repository and reproducible build inventory",
     "not_current_runtime_config": true
   },
+  "a20_subrepositories": {
+    "policy": "Modified components live in dedicated private KanzakiK/a20-* repositories; superproject submodules pin the a20 branch commits. No patch queue is applied during build.",
+    "repositories": [
+      {"component": "linux", "repo": "KanzakiK/a20-linux", "upstream_base": "dbd1e250eb6e6ed0b6bf6c257533c746208b7898", "upstream_snapshot": "cafb91c3b6d7b8e4e28ae3670793fce2962e63c4", "a20_commit": "283dfd87fa99e23fa6764e16c5cd9d3b8c6dbefc"},
+      {"component": "u-boot", "repo": "KanzakiK/a20-u-boot", "upstream_base": "840658b093976390e9537724f802281c9c8439f5", "upstream_snapshot": "05c043afef4c2d144f60162dcad492c77077092d", "a20_commit": "9677664f218474e07a49dbbd9922e760d10b848f"},
+      {"component": "meson-sm1-codecs", "repo": "KanzakiK/a20-meson-sm1-codecs", "upstream_base": "eb7a44464af1c7793f793698e309abe4e6ad82da", "upstream_snapshot": "7ebce0ccc45edd826a24d96233dcb0eaf4b9b92b", "a20_commit": "3a670a3ec2eb3c58dee2d117c7919828caa1c805"},
+      {"component": "lordos", "repo": "KanzakiK/a20-lordos", "upstream_base": "96d909e027ed36c45cd8da791a46e0db82fde1e8", "upstream_snapshot": "05aedb27859fd04e6ea64ab05f54d4c54c3d15d5", "a20_commit": "f02786219b55549ccd8e786f0537fe8c60ccb536"},
+      {"component": "cage", "repo": "KanzakiK/a20-cage", "upstream_base": "e128a9f2511644529fa47701a7147d65d9920488", "upstream_snapshot": "42ef001978fce0a82adf02669444c35fcb6b61d0", "a20_commit": "92dc297b21476577e134b0f3625065fc0232d4d1"},
+      {"component": "es-de", "repo": "KanzakiK/a20-es-de", "upstream_base": "50e4b600ae533d772bae3ff880d11a09b05dbe84", "upstream_snapshot": "3964acc0e57422768955da0d91a916c90bd47a02", "a20_commit": "e0e3b15d336d3a95792dd41b5539fbe977cfe897"},
+      {"component": "flycast", "repo": "KanzakiK/a20-flycast", "upstream_base": "ec8e7148994762bc5f6778add4f460558a19c96a", "upstream_snapshot": "c4a8f6675c911c932c477f4862d16a7f1128c420", "a20_commit": "a2999f16f57d63bc7b4488e69282635da59c2e98"},
+      {"component": "mupen64plus-next", "repo": "KanzakiK/a20-mupen64plus-next", "upstream_base": "8623e490a8773fcb6c10f424cebbdb0ac44e88ea", "upstream_snapshot": "f67cdd25398896f63ee314c5f2592884491d82f6", "a20_commit": "d866867d8f679279432ea7f06a4dc33789000a5f"},
+      {"component": "retroarch", "repo": "KanzakiK/a20-retroarch", "upstream_base": "f726f0955afe9a7dd56977fd43a67c05c09e7512", "upstream_snapshot": "fbacc6a7f97436a0e3cde4b24c88d9aa6cf00937", "a20_commit": "faa8a1014cd0be970be37843f3b7190550ae6d91"}
+    ]
+  },
   "environments": {
     "windows_workspace": {
       "path": "D:\\WanJi\\A20",

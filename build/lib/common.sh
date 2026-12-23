@@ -80,32 +80,11 @@ materialize_repo_tree() {
         done
 }
 
-apply_series() {
-    component=$1
-    destination=$2
-    series="$REPO_ROOT/patches/$component/series"
-
-    [ -f "$series" ] || return 0
-    while IFS= read -r patch_name; do
-        case "$patch_name" in
-            ''|\#*) continue ;;
-        esac
-        patch_path="$REPO_ROOT/patches/$component/$patch_name"
-        [ -f "$patch_path" ] || die "missing patch: $patch_path"
-        log "applying $component/$patch_name"
-        (
-            cd "$destination"
-            git apply --whitespace=nowarn "$patch_path"
-        )
-    done < "$series"
-}
-
 prepare_component_source() {
     component=$1
     destination=$2
     verify_component "$component"
     materialize_component "$component" "$destination"
-    apply_series "$component" "$destination"
 }
 
 sha256() {

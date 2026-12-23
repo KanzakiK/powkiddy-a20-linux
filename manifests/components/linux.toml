@@ -1,10 +1,10 @@
 id = "linux"
 repository = "https://github.com/unifreq/linux-6.18.y.git"
+a20_repository = "https://github.com/KanzakiK/a20-linux.git"
+a20_commit = "283dfd87fa99e23fa6764e16c5cd9d3b8c6dbefc"
 checkout = "components/linux"
 base = "dbd1e250eb6e6ed0b6bf6c257533c746208b7898"
 version = "6.18.66"
-patch_series = "patches/linux/series"
-patch_sha256 = "ba1e414ad02b2fc54b50112d1440955204e304dbb98d454444172f6f7d9e34ea"
 kernel_config = "configs/linux/config-6.18.66-ophub"
 dts = "configs/dts/meson-sm1-a20-min.dts"
 localversion = "-ophub"
@@ -14,6 +14,6 @@ runtime_sha256 = "066686ddb52c0871155af32bca0b28c59f359d2d7493becc89706bb0d6bbb8
 dts_sha256 = "b13f8c3798d14451cf76c153c31604656c48c295912062968f41e13f11edf03e"
 runtime_dtb_sha256 = "80aad639bcbd64e2d6f287a67d75bf6b5e339b035a8abb3fa97071be1bbc2c9f"
 notes = [
-  "Apply patches in a temporary worktree; keep components/linux clean.",
+  "A20 changes are committed in a20-linux on top of an upstream-base snapshot; build directly from the pinned commit.",
   "Validate kernel.release, utsrelease.h, Image banner and module vermagic before packaging.",
 ]

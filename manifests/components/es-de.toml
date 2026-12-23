@@ -1,9 +1,10 @@
 id = "es-de"
 repository = "https://git.es-de.org/application/es-de-frontend.git"
+a20_repository = "https://github.com/KanzakiK/a20-es-de.git"
+a20_commit = "e0e3b15d336d3a95792dd41b5539fbe977cfe897"
 checkout = "components/es-de"
 tag = "v3.5.0"
 base = "50e4b600ae533d772bae3ff880d11a09b05dbe84"
-patch_series = "patches/es-de/series"
 license = "MIT"
 build_system = "cmake"
 cmake_options = { CMAKE_BUILD_TYPE = "Release", GLES = "ON" }

@@ -1,47 +1,47 @@
 [submodule "components/u-boot"]
 	path = components/u-boot
-	url = https://github.com/u-boot/u-boot.git
+	url = https://github.com/KanzakiK/a20-u-boot.git
 	shallow = true
 
 [submodule "components/linux"]
 	path = components/linux
-	url = https://github.com/unifreq/linux-6.18.y.git
+	url = https://github.com/KanzakiK/a20-linux.git
 	ignore = dirty
 	shallow = true
 
 [submodule "components/meson-sm1-codecs"]
 	path = components/meson-sm1-codecs
-	url = https://github.com/ray38080289/meson-sm1-codecs.git
+	url = https://github.com/KanzakiK/a20-meson-sm1-codecs.git
 	shallow = true
 
 [submodule "components/lordos"]
 	path = components/lordos
-	url = https://github.com/lordbasex/LordOS.git
+	url = https://github.com/KanzakiK/a20-lordos.git
 	shallow = true
 
 [submodule "components/cage"]
 	path = components/cage
-	url = https://github.com/cage-kiosk/cage.git
+	url = https://github.com/KanzakiK/a20-cage.git
 	shallow = true
 
 [submodule "components/es-de"]
 	path = components/es-de
-	url = https://git.es-de.org/application/es-de-frontend.git
+	url = https://github.com/KanzakiK/a20-es-de.git
 	shallow = true
 
 [submodule "components/flycast"]
 	path = components/flycast
-	url = https://github.com/flyinghead/flycast.git
+	url = https://github.com/KanzakiK/a20-flycast.git
 	shallow = true
 
 [submodule "components/mupen64plus-next"]
 	path = components/mupen64plus-next
-	url = https://github.com/libretro/mupen64plus-libretro-nx.git
+	url = https://github.com/KanzakiK/a20-mupen64plus-next.git
 	shallow = true
 
 [submodule "components/retroarch"]
 	path = components/retroarch
-	url = https://github.com/libretro/RetroArch.git
+	url = https://github.com/KanzakiK/a20-retroarch.git
 	shallow = true
 
 [submodule "components/ppsspp"]

@@ -3,14 +3,15 @@
 总仓库的构建入口将放在本目录。设计约束：
 
 - 标准构建环境为 WSL/Linux；Windows 只做调用入口，板端不承担内核构建。
-- 源树先检出到临时 worktree，再应用 `patches/`，保持 `components/` 子模块干净。
+- 每个被修改的开源组件使用独立 A20 私有子仓库；总仓库 submodule 直接固定其 A20 提交，
+  构建时从 `git archive HEAD` 导出，不再维护或顺序应用补丁队列。
 - 内核必须保持 `LOCALVERSION=-ophub`，并核对 release、utsrelease、Image 字符串和模块 vermagic。
 - 所有产物写入被忽略的 `out/`，同时生成源码提交、补丁、工具链和 SHA-256 清单。
 - 构建与部署分离；写 TF/eMMC 必须使用独立命令并经过现有备份和启动门禁。
 
 已提供的入口：
 
-- `build/check-components.sh`：固定上游提交、子模块清洁度和补丁应用检查。
+- `build/check-components.sh`：核对所有子仓库锁定提交（A20 子仓库提交或未改动上游提交）。
 - `build/build-uboot.sh`：从干净 U-Boot 源码构建并核对 v13 padded MD5。
 - `build/build-linux.sh`：构建内核 Image、模块元数据和活动 DTB。
 - `build/build-kernel-modules.sh`：构建两个 A20 模块与 codec 模块。

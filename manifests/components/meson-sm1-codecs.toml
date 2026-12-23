@@ -1,8 +1,9 @@
 id = "meson-sm1-codecs"
 repository = "https://github.com/ray38080289/meson-sm1-codecs.git"
+a20_repository = "https://github.com/KanzakiK/a20-meson-sm1-codecs.git"
+a20_commit = "3a670a3ec2eb3c58dee2d117c7919828caa1c805"
 checkout = "components/meson-sm1-codecs"
 base = "eb7a44464af1c7793f793698e309abe4e6ad82da"
-patch_series = "patches/meson-sm1-codecs/series"
 license = "GPL-2.0"
 target_kernel = "6.18.66-ophub"
 build_modules = ["vdec/meson-vdec.ko", "venc-h264/amvenc_avc.ko", "venc-hevc/amvenc_hevc.ko"]
