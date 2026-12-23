@@ -9,3 +9,15 @@ build_system = "cmake"
 cmake_options = { CMAKE_BUILD_TYPE = "Release", GLES = "ON" }
 runtime_artifact = "/opt/a20/es-de/es-de"
 runtime_sha256 = "11d8bbeb12d93263676ce4ab7584a5014f50c4ee7f9f3665b3a5ac98da7afdc1"
+
+[verified_build]
+script = "build/build-es-de.sh"
+artifact_sha256 = "6e750e0c1eb49b27279894ba86ed048aa3cb2fdfebbe21f9b6424bf1d0ba4547"
+bit_exact_to_board = false
+source_date_epoch = 1797974593
+version_output = "ES-DE 3.5.0 (r52)"
+compiler_comment = "GCC: (Debian 14.2.0-19) 14.2.0"
+dynamic_needed_matches_board = true
+resource_file_count = 230
+theme_file_count = 2125
+splash_sha256 = "1c826ca388b9adbaefe4379cbbb7dc94033b9562e222ca3389fc9442a1ac2049"
