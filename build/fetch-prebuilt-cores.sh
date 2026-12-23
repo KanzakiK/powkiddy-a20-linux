@@ -7,6 +7,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 LOCK="$REPO_ROOT/manifests/prebuilt-libretro-cores.tsv"
 CACHE_DIR=${A20_CORE_CACHE_DIR:-"$BUILD_ROOT/downloads/cores"}
 SEED_DIR=${A20_CORE_SEED_DIR:-"$REPO_ROOT/dtb-work/es-cores-aarch64"}
+CORE_RELEASE_REPO=${A20_CORE_RELEASE_REPO:-"KanzakiK/powkiddy-a20-linux"}
 OUT_DIR="$ARTIFACT_ROOT/opt/a20/emulation/cores"
 TMP_DIR="$BUILD_ROOT/tmp"
 
@@ -28,8 +29,33 @@ while IFS="$(printf '\t')" read -r core archive url archive_sha binary_sha versi
         log "downloading $archive"
         tmp_download="$archive_path.download"
         rm -f -- "$tmp_download"
-        curl -fL --retry 3 --connect-timeout 20 -o "$tmp_download" "$url"
-        mv -- "$tmp_download" "$archive_path"
+        token=${GH_TOKEN:-${GITHUB_TOKEN:-}}
+        if [ -n "$token" ]; then
+            if curl -fsSL --retry 3 --connect-timeout 20 \
+                -H "Authorization: Bearer $token" \
+                -o "$tmp_download" "$url" 2>/dev/null; then
+                mv -- "$tmp_download" "$archive_path"
+            else
+                rm -f -- "$tmp_download"
+            fi
+        fi
+        if [ ! -f "$archive_path" ]; then
+            case "$url" in
+                */releases/download/*)
+                    release_tag=$(printf '%s\n' "$url" |
+                        sed -n 's#.*/releases/download/\([^/]*\)/.*#\1#p')
+                    command -v gh >/dev/null 2>&1 && [ -n "$release_tag" ] ||
+                        die "cannot download $archive and gh is unavailable"
+                    gh release download "$release_tag" --repo "$CORE_RELEASE_REPO" \
+                        --pattern "$archive" --dir "$CACHE_DIR" --clobber
+                    ;;
+                *)
+                    curl -fL --retry 3 --connect-timeout 20 \
+                        -o "$tmp_download" "$url"
+                    mv -- "$tmp_download" "$archive_path"
+                    ;;
+            esac
+        fi
     fi
 
     assert_sha256 "$archive_path" "$archive_sha"

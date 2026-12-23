@@ -10,7 +10,8 @@
     "windows_workspace": {
       "path": "D:\\WanJi\\A20",
       "git_repository": true,
-      "git_remote": null,
+      "git_remote": "https://github.com/KanzakiK/powkiddy-a20-linux",
+      "git_visibility": "private",
       "git_branch": "main",
       "initial_commit": "d51e56b",
       "backups_gib": 44.55,
@@ -742,9 +743,22 @@
     "hardware_boot_verified": false,
     "note": "Filesystem and image structure verified in WSL. No image was written to any device."
   },
+  "artifact_mirror": {
+    "release": "https://github.com/KanzakiK/powkiddy-a20-linux/releases/tag/a20-artifacts-20261224",
+    "visibility": "private",
+    "members": [
+      "fbneo_libretro.so.zip",
+      "mednafen_pce_fast_libretro.so.zip",
+      "parallel_n64_libretro.so.zip",
+      "pcsx_rearmed_libretro.so.zip"
+    ],
+    "download_fallback": "build/fetch-prebuilt-cores.sh uses curl with GH_TOKEN/GITHUB_TOKEN or WSL gh release download",
+    "verified_in_fresh_cache": true
+  },
   "blockers": [
     "Verify a fresh image boot on physical A20 hardware separately without overwriting the working baseline",
     "Run the Android provisioning dry-run on the stock Android baseline and separately authorize any eMMC write",
-    "Create the private remote backup and finalize the public/private boundary"
+    "Run build-all end to end from a fresh clone once and archive its verification output",
+    "Finalize public documentation, secret scan, and license review before any public release"
   ]
 }
