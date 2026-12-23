@@ -770,6 +770,7 @@
     "hardware_boot_verified": false,
     "note": "Filesystem and image structure verified in WSL. No image was written to any device."
   },
+  "operator_runbook": "docs/repository/完整重建流程.md",
   "artifact_mirror": {
     "release": "https://github.com/KanzakiK/powkiddy-a20-linux/releases/tag/a20-artifacts-20261224",
     "visibility": "private",
