@@ -1,0 +1,17 @@
+id = "a20-power-overlay"
+type = "wayland-client"
+source_dir = "platform/power-overlay"
+build_command = "OUT_DIR=out/power-overlay CC=aarch64-linux-gnu-gcc PKG_CONFIG=aarch64-linux-gnu-pkg-config platform/power-overlay/build.sh"
+install_binary = "/usr/local/bin/a20-power-overlay"
+install_assets = "/usr/local/share/a20-power-overlay"
+runtime_sha256 = "9ef5e7c8c67c345d87de2ad1aa0a9a91075fc3e88cb52ceeaa0e1b13b47811ac"
+verified_rebuild_sha256 = "4ac00cbefdfc0f256e7d9d94efaf4913a45502e29c885eb71d7b2dcd1c8bae24"
+verified_rebuild_toolchain = "aarch64-linux-gnu-gcc 15.2.0"
+assets = [
+  { name = "menu_continue.rgb565", sha256 = "a048a63cfadf3076ce1745278e7d1a56a183bcb8934bd4fc7121b358ea91a2a7" },
+  { name = "menu_reboot.rgb565", sha256 = "eacd7b6837bbc00edca73a77f9323728d6bb47fd341ee131f668b11fbcf94dc6" },
+  { name = "menu_poweroff.rgb565", sha256 = "b23753909eb571d28176c25e752d34d2a392e64d7bf33667b027aaf0d3356b89" },
+  { name = "menu_continue_640x480.rgb565", sha256 = "d731f775de373b2ebede51693f3d9f50a942e0e996bf1fe221e257926529fdbe" },
+  { name = "menu_reboot_640x480.rgb565", sha256 = "cd45ff3c4dadb60740f14c9bb9fa1fc047ff73cae09c622ce99afe4d5b62f548" },
+  { name = "menu_poweroff_640x480.rgb565", sha256 = "7929bdf017fdf7483d8024b65fd7f4b8a196a304ab34401b4c0bd057bfdbdfbc" },
+]
