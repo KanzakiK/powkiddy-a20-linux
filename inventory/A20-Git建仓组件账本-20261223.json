@@ -57,15 +57,19 @@
         "insertions": 786,
         "deletions": 33,
         "untracked_source": ["build-a20-image.sh"],
-        "full_patch": null
+        "full_patch": "patches/linux/0001-a20-linux-6.18.66-port.patch",
+        "patch_sha256": "ba1e414ad02b2fc54b50112d1440955204e304dbb98d454444172f6f7d9e34ea"
       },
       "runtime": {
         "path": "/roms/zImage-6.18.66-osd2-n12-vblank-fix",
         "sha256": "066686ddb52c0871155af32bca0b28c59f359d2d7493becc89706bb0d6bbb840",
         "matches_wsl_image": true
       },
-      "status": "B",
-      "git_action": "upstream submodule plus generated patch series"
+      "in_repository": true,
+      "repository_path": "components/linux",
+      "config_path": "configs/linux/config-6.18.66-ophub",
+      "status": "A",
+      "git_action": "upstream submodule plus generated full patch; verify in WSL/Linux because of case-colliding paths"
     },
     {
       "id": "a20-dts",
@@ -73,11 +77,13 @@
       "upstream": {
         "derived_from": "meson-sm1 VIM3L/mainline DTS"
       },
-      "authority": "D:\\WanJi\\A20\\dtb-work\\a20-cpu-opp-20261222\\meson-sm1-a20-min-cpuopp-max18-20261222.dts",
+      "authority": "configs/dts/meson-sm1-a20-min.dts",
+      "origin": "D:\\WanJi\\A20\\dtb-work\\a20-cpu-opp-20261222\\meson-sm1-a20-min-cpuopp-max18-20261222.dts",
       "delta": {
         "source_sha256": "b13f8c3798d14451cf76c153c31604656c48c295912062968f41e13f11edf03e",
         "runtime_dtb_sha256": "80aad639bcbd64e2d6f287a67d75bf6b5e339b035a8abb3fa97071be1bbc2c9f"
       },
+      "in_repository": true,
       "status": "A",
       "git_action": "configs/dts"
     },
@@ -430,8 +436,8 @@
     }
   ],
   "blockers": [
-    "Generate canonical Linux 6.18.66-ophub patch series from WSL tree",
-    "Import active DTS as a first-class config with build/hash verification",
+    "Reproduce the #12 Image from a clean Linux submodule plus the committed A20 patch",
+    "Add automated DTS build and runtime hash verification",
     "Recover current board a20-gamepad-std.py and board-only wrapper sources",
     "Consolidate ES-DE and Cage patches; export Flycast, Mupen and RetroArch patches",
     "Archive codecs scripts and separate production from experimental modules",

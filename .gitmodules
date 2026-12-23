@@ -2,3 +2,9 @@
 	path = components/u-boot
 	url = https://github.com/u-boot/u-boot.git
 	shallow = true
+
+[submodule "components/linux"]
+	path = components/linux
+	url = https://github.com/unifreq/linux-6.18.y.git
+	ignore = dirty
+	shallow = true
