@@ -11,9 +11,10 @@ firmware = "fetched separately by upstream get-firmware.py; never committed"
 production_autoload = ["meson_vdec", "amvenc_avc"]
 experimental_not_autoloaded = ["amvenc_hevc"]
 verified_rebuild = [
-  { artifact = "vdec/meson-vdec.ko", sha256 = "df87a3a2c47319d2d3d93db842e3631b6992c74cf2bd43deaac667a95eb9f6bc" },
-  { artifact = "venc-h264/amvenc_avc.ko", sha256 = "268c76a5ab2d6bd8230c761c5b5fd7831503e7ea42e988dc86afbcc90220eefe" },
-  { artifact = "venc-hevc/amvenc_hevc.ko", sha256 = "9ceb2945035e0b1f4ba198018cd1ce973746bb989e12125525168114765347d9" },
+  { artifact = "vdec/meson-vdec.ko", sha256 = "19b59a654f9b0d71a38005fad1d891fdb19e4fa336500bd5e6fa5dec74441075" },
+  { artifact = "venc-h264/amvenc_avc.ko", sha256 = "ffc5a25f5097196f6e485df15214d8a98516e302d20aac9011222645d928878d" },
+  { artifact = "venc-hevc/amvenc_hevc.ko", sha256 = "b0065e3d0eb81da4de25ddd52cbffc95be502dbe5f2072a5089293da26828ecc" },
   { artifact = "venc-h264/venc", sha256 = "c4433ecbfbd98dc5e3562ec277a69284ea5b328f1b1cf019be757f45a854f8a3" },
 ]
 verified_vermagic = "6.18.66-ophub SMP preempt mod_unload aarch64"
+verified_with_full_module_symvers = true

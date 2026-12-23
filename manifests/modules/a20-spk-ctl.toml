@@ -10,6 +10,7 @@ build_env = [
 ]
 install_path = "/lib/modules/6.18.66-ophub/updates/a20-spk-ctl.ko"
 runtime_sha256 = "808a808da2b1596cbf1341e1e0780d28876ae49439c2a77a2c4c913c80bd131f"
-verified_rebuild_sha256 = "327423a549a6f4d8d0d14dd35bfcf1c792a79290085ba8430ada27a71bbf5301"
+verified_rebuild_sha256 = "3022f9ff5bad64fd10f0de75207b6cf064a6a86f335c30eccf8aa6c7f355fcfb"
 verified_rebuild_toolchain = "aarch64-linux-gnu-gcc 15.2.0"
 verified_vermagic = "6.18.66-ophub SMP preempt mod_unload aarch64"
+verified_with_full_module_symvers = true

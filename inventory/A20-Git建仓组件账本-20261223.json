@@ -9,7 +9,9 @@
   "environments": {
     "windows_workspace": {
       "path": "D:\\WanJi\\A20",
-      "git_repository": false,
+      "git_repository": true,
+      "git_branch": "main",
+      "initial_commit": "d51e56b",
       "backups_gib": 44.55,
       "dtb_work_gib": 3.05,
       "role": ["docs", "evidence", "component_sources", "raw_backups", "deployment_tools"]
@@ -65,6 +67,16 @@
         "sha256": "066686ddb52c0871155af32bca0b28c59f359d2d7493becc89706bb0d6bbb840",
         "matches_wsl_image": true
       },
+      "verified_build": {
+        "release": "6.18.66-ophub",
+        "uts_version": "#12 SMP PREEMPT_DYNAMIC Tue Dec 22 17:30:29 CST 2026",
+        "dtb_sha256": "80aad639bcbd64e2d6f287a67d75bf6b5e339b035a8abb3fa97071be1bbc2c9f",
+        "dtb_matches_board": true,
+        "full_modules_built": true,
+        "module_symvers_generated": true,
+        "image_bit_exact_to_board": false,
+        "note": "Image build metadata and cache build path differ; release, configuration and DTB match"
+      },
       "in_repository": true,
       "repository_path": "components/linux",
       "config_path": "configs/linux/config-6.18.66-ophub",
@@ -114,6 +126,11 @@
         "sha256": "a071f4491c3436fff1d9525510f0c5b3c640602c162900a712a7b63e6bab5279",
         "reproducibility_note": "Rebuild changes embedded build timestamp; fix SOURCE_DATE_EPOCH"
       },
+      "verified_reproducible_build": {
+        "padded_md5": "bf5ea5cf9743e41f35154f88aa909623",
+        "epoch": 1797942074,
+        "note": "clean source version and UTC timestamp differ from historical dirty +0800 build string"
+      },
       "in_repository": true,
       "repository_path": "components/u-boot",
       "patch_path": "patches/u-boot/0001-a20-powkiddy-menu-v13.patch",
@@ -131,7 +148,7 @@
       "runtime": {
         "path": "/lib/modules/6.18.66-ophub/updates/a20-axp209-psy.ko",
         "sha256": "c4a831654ef116e9ca7197085aead10ad5ba0cd4f155afe1cf9a0c22253c82ed",
-        "verified_rebuild_sha256": "9382e94feb0a86b5967a169e81ba84416c0d65652cb6d5a0425b742a307a6e22",
+        "verified_rebuild_sha256": "cd3d6515bbca28dcd88c5039a320bf6d1e2ad8018745102bd6f97d09d3cd7dcc",
         "verified_vermagic": "6.18.66-ophub SMP preempt mod_unload aarch64"
       },
       "in_repository": true,
@@ -150,7 +167,7 @@
       "runtime": {
         "path": "/lib/modules/6.18.66-ophub/updates/a20-spk-ctl.ko",
         "sha256": "808a808da2b1596cbf1341e1e0780d28876ae49439c2a77a2c4c913c80bd131f",
-        "verified_rebuild_sha256": "327423a549a6f4d8d0d14dd35bfcf1c792a79290085ba8430ada27a71bbf5301",
+        "verified_rebuild_sha256": "3022f9ff5bad64fd10f0de75207b6cf064a6a86f335c30eccf8aa6c7f355fcfb",
         "verified_vermagic": "6.18.66-ophub SMP preempt mod_unload aarch64"
       },
       "in_repository": true,
@@ -180,9 +197,9 @@
       "verified_build": {
         "environment": "WSL aarch64-linux-gnu-gcc 15.2.0",
         "artifacts": [
-          {"path": "vdec/meson-vdec.ko", "sha256": "df87a3a2c47319d2d3d93db842e3631b6992c74cf2bd43deaac667a95eb9f6bc"},
-          {"path": "venc-h264/amvenc_avc.ko", "sha256": "268c76a5ab2d6bd8230c761c5b5fd7831503e7ea42e988dc86afbcc90220eefe"},
-          {"path": "venc-hevc/amvenc_hevc.ko", "sha256": "9ceb2945035e0b1f4ba198018cd1ce973746bb989e12125525168114765347d9"},
+          {"path": "vdec/meson-vdec.ko", "sha256": "19b59a654f9b0d71a38005fad1d891fdb19e4fa336500bd5e6fa5dec74441075"},
+          {"path": "venc-h264/amvenc_avc.ko", "sha256": "ffc5a25f5097196f6e485df15214d8a98516e302d20aac9011222645d928878d"},
+          {"path": "venc-hevc/amvenc_hevc.ko", "sha256": "b0065e3d0eb81da4de25ddd52cbffc95be502dbe5f2072a5089293da26828ecc"},
           {"path": "venc-h264/venc", "sha256": "c4433ecbfbd98dc5e3562ec277a69284ea5b328f1b1cf019be757f45a854f8a3"}
         ],
         "vermagic": "6.18.66-ophub SMP preempt mod_unload aarch64"

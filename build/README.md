@@ -7,3 +7,13 @@
 - 内核必须保持 `LOCALVERSION=-ophub`，并核对 release、utsrelease、Image 字符串和模块 vermagic。
 - 所有产物写入被忽略的 `out/`，同时生成源码提交、补丁、工具链和 SHA-256 清单。
 - 构建与部署分离；写 TF/eMMC 必须使用独立命令并经过现有备份和启动门禁。
+
+已提供的入口：
+
+- `build/check-components.sh`：固定上游提交、子模块清洁度和补丁应用检查。
+- `build/build-uboot.sh`：从干净 U-Boot 源码构建并核对 v13 padded MD5。
+- `build/build-linux.sh`：构建内核 Image、模块元数据和活动 DTB。
+- `build/build-kernel-modules.sh`：构建两个 A20 模块与 codec 模块。
+- `build/make-boot-files.sh`：生成带 rootfs UUID 的 `uEnv.txt` 和固定时间戳 `boot.scr`。
+- 所有构建使用 `git archive HEAD` 解出干净源树到 WSL 原生 `$HOME/.cache/a20-build`，不修改子模块；
+  产物集中写入被忽略的 `out/`。Linux 构建默认产出完整 `Image + modules` 和 `Module.symvers`。

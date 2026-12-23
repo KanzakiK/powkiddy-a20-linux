@@ -8,6 +8,7 @@ build = "WSL/Linux cross build with aarch64-linux-gnu-"
 runtime_artifact = "A20 v13 padded U-Boot (859648 bytes)"
 runtime_md5 = "38760a3e54f607f901e09f5778a033d3"
 runtime_sha256 = "a071f4491c3436fff1d9525510f0c5b3c640602c162900a712a7b63e6bab5279"
+reproducible_build = { epoch = 1797942074, padded_md5 = "bf5ea5cf9743e41f35154f88aa909623", note = "clean source version with UTC timestamp; differs from historical dirty +0800 build string" }
 notes = [
   "Submodule stays clean; apply the patch series in a temporary worktree.",
   "Pin SOURCE_DATE_EPOCH for reproducible binary checks because U-Boot embeds build time.",

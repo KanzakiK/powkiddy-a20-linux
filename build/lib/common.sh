@@ -1,0 +1,99 @@
+#!/bin/sh
+set -eu
+
+[ -n "${SCRIPT_DIR:-}" ] || {
+    printf '[A20] ERROR: entry script must set SCRIPT_DIR before sourcing common.sh\n' >&2
+    exit 1
+}
+REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+BUILD_ROOT=${A20_BUILD_ROOT:-"$HOME/.cache/a20-build"}
+ARTIFACT_ROOT=${A20_ARTIFACT_ROOT:-"$REPO_ROOT/out"}
+UPSTREAM_LOCK="$REPO_ROOT/manifests/upstream-lock.tsv"
+
+mkdir -p "$BUILD_ROOT/src" "$BUILD_ROOT/build" "$ARTIFACT_ROOT"
+
+log() {
+    printf '[A20] %s\n' "$*" >&2
+}
+
+die() {
+    printf '[A20] ERROR: %s\n' "$*" >&2
+    exit 1
+}
+
+expected_commit() {
+    component=$1
+    commit=$(awk -v id="$component" '$1 == id { print $2; exit }' "$UPSTREAM_LOCK")
+    [ -n "$commit" ] || die "no upstream lock for $component"
+    printf '%s\n' "$commit"
+}
+
+verify_component() {
+    component=$1
+    expected=$(expected_commit "$component")
+    repo="$REPO_ROOT/components/$component"
+    [ -d "$repo/.git" ] || [ -f "$repo/.git" ] || die "missing submodule: $component"
+    actual=$(git -C "$repo" rev-parse HEAD)
+    [ "$actual" = "$expected" ] ||
+        die "$component is at $actual, expected $expected"
+
+    if [ "$component" != "linux" ]; then
+        [ -z "$(git -C "$repo" status --porcelain)" ] ||
+            die "$component working tree is dirty"
+    fi
+}
+
+materialize_component() {
+    component=$1
+    destination=$2
+    repo="$REPO_ROOT/components/$component"
+
+    case "$destination" in
+        "$BUILD_ROOT"/src/*) ;;
+        *) die "refusing to replace destination outside build cache: $destination" ;;
+    esac
+
+    rm -rf -- "$destination"
+    mkdir -p "$destination"
+    git -C "$repo" archive HEAD | tar -x -C "$destination"
+}
+
+apply_series() {
+    component=$1
+    destination=$2
+    series="$REPO_ROOT/patches/$component/series"
+
+    [ -f "$series" ] || return 0
+    while IFS= read -r patch_name; do
+        case "$patch_name" in
+            ''|\#*) continue ;;
+        esac
+        patch_path="$REPO_ROOT/patches/$component/$patch_name"
+        [ -f "$patch_path" ] || die "missing patch: $patch_path"
+        log "applying $component/$patch_name"
+        (
+            cd "$destination"
+            git apply --whitespace=nowarn "$patch_path"
+        )
+    done < "$series"
+}
+
+prepare_component_source() {
+    component=$1
+    destination=$2
+    verify_component "$component"
+    materialize_component "$component" "$destination"
+    apply_series "$component" "$destination"
+}
+
+sha256() {
+    sha256sum "$1" | awk '{ print $1 }'
+}
+
+assert_sha256() {
+    file=$1
+    expected=$2
+    actual=$(sha256 "$file")
+    [ "$actual" = "$expected" ] ||
+        die "SHA-256 mismatch for $file: got $actual, expected $expected"
+}
