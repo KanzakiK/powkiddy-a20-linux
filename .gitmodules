@@ -1,0 +1,4 @@
+[submodule "components/u-boot"]
+	path = components/u-boot
+	url = https://github.com/u-boot/u-boot.git
+	shallow = true

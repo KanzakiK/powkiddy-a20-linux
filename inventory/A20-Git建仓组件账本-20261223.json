@@ -108,6 +108,9 @@
         "sha256": "a071f4491c3436fff1d9525510f0c5b3c640602c162900a712a7b63e6bab5279",
         "reproducibility_note": "Rebuild changes embedded build timestamp; fix SOURCE_DATE_EPOCH"
       },
+      "in_repository": true,
+      "repository_path": "components/u-boot",
+      "patch_path": "patches/u-boot/0001-a20-powkiddy-menu-v13.patch",
       "status": "A",
       "git_action": "upstream submodule plus v13 patch series"
     },
