@@ -253,6 +253,7 @@
         "rootfs overlay extraction"
       ],
       "input_repository_path": "platform/input",
+      "rootfs_overlay_path": "platform/rootfs-overlay",
       "status": "B",
       "git_action": "platform/"
     },

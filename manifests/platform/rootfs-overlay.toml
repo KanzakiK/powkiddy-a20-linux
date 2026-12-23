@@ -1,0 +1,24 @@
+id = "a20-rootfs-overlay"
+source_dir = "platform/rootfs-overlay"
+files = [
+  { path = "etc/a20-audio/asound.conf.base", sha256 = "2878394df3ae6fdaa2db1c31dcebb58cf677f085e2213d03964fc05a9d9ee49c" },
+  { path = "etc/pipewire/pipewire.conf.d/60-a20-dmix-sinks.conf", sha256 = "5e65725b2b8f2366857bc32dd677f25764868b8767a76b942b64d5472b8fe308" },
+  { path = "etc/wireplumber/wireplumber.conf.d/51-axg-audio.conf", sha256 = "18b2694f46c3fe2c36629f1d375155b0992016816040ecde84b4406fd766a7a0" },
+  { path = "etc/modules-load.d/a20-axp.conf", sha256 = "9aee488090833d651814740b6945f268ceee268e568c5f884493954da2fbb239" },
+  { path = "etc/modules-load.d/a20-codecs.conf", sha256 = "2f5f7413043d7959e49a2a4b96e2cfe241000dcbe574fe451215f9c21f78fc8f" },
+  { path = "etc/modules-load.d/a20-spk-ctl.conf", sha256 = "32b5e2f53edd858b7bc280dc86267ecf9f8d141b4fa9e45b08346ebfba855eff" },
+  { path = "etc/modules-load.d/lordos-drivetemp.conf", sha256 = "5b4706ea4cbfb9c2ce4944c1eb720b054c301bab4ba38e499377ba103902be65" },
+  { path = "etc/modules-load.d/zram.conf", sha256 = "7cae41d1a46eef0abc265d3ffc4dabefdbb9994f2169505dd84e754121496cb6" },
+  { path = "etc/modprobe.d/a20-axp.conf", sha256 = "9f741097218d398451185b95acc1ab9bd96f3ae26d8c0654e31457d1494916e8" },
+  { path = "etc/modprobe.d/brcmfmac.conf", sha256 = "32e8c8c714191070587e61861f0cfb812ed9860660357b43dd280e69c6ac376f" },
+  { path = "etc/udev/rules.d/99-a20-uinput.rules", sha256 = "c3dbae978f86d0ecbeaf4483a2e83906b763276256b9a3e291f3f8957feefeec" },
+  { path = "etc/udev/rules.d/99-a20-keys.rules", sha256 = "8f2fa1233c7be2785ee30b0acd1fd9fbf3e420001e8289b7d82fcecb4e089a38" },
+]
+excluded_package_owned = [
+  "etc/pipewire/pipewire-pulse.conf.d/lordos-no-modules.conf",
+  "etc/wireplumber/wireplumber.conf.d/lordos-bluez.conf",
+  "etc/wireplumber/wireplumber.conf.d/lordos-bluez-profiles.conf",
+  "etc/wireplumber/wireplumber.conf.d/lordos-vm-audio.conf",
+  "etc/wireplumber/wireplumber.conf.d/lordos-volume.conf",
+  "etc/systemd/system/lordos.service",
+]
