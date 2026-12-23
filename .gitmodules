@@ -23,3 +23,8 @@
 	path = components/cage
 	url = https://github.com/cage-kiosk/cage.git
 	shallow = true
+
+[submodule "components/es-de"]
+	path = components/es-de
+	url = https://git.es-de.org/application/es-de-frontend.git
+	shallow = true

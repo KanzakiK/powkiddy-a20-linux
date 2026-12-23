@@ -331,6 +331,9 @@
         "path": "/opt/a20/es-de/es-de",
         "sha256": "11d8bbeb12d93263676ce4ab7584a5014f50c4ee7f9f3665b3a5ac98da7afdc1"
       },
+      "in_repository": true,
+      "repository_path": "components/es-de",
+      "patch_path": "patches/es-de/0001-a20-es-de-port.patch",
       "status": "B",
       "git_action": "upstream submodule plus consolidated patch series"
     },
