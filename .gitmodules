@@ -38,3 +38,8 @@
 	path = components/mupen64plus-next
 	url = https://github.com/libretro/mupen64plus-libretro-nx.git
 	shallow = true
+
+[submodule "components/retroarch"]
+	path = components/retroarch
+	url = https://github.com/libretro/RetroArch.git
+	shallow = true

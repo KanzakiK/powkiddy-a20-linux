@@ -352,6 +352,9 @@
         "path": "/opt/a20/retroarch-gles3/bin/retroarch",
         "sha256": "72a8b381ef98ea0f86a081a4ed6cc3e27f85cbb5ccf5921abc95d6b75d63cfe3"
       },
+      "in_repository": true,
+      "repository_path": "components/retroarch",
+      "patch_path": "patches/retroarch/0001-a20-sdl2-gles-context.patch",
       "status": "B",
       "git_action": "upstream submodule plus patch and config templates"
     },
