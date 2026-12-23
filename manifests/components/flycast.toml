@@ -10,3 +10,12 @@ builds = [
   { name = "libretro", options = { LIBRETRO = "ON" }, runtime_sha256 = "b1fdef7bd0907a9ceefa02ed2ccfa49a7cd1d10162bd8fa660875b2a978cb46e" },
   { name = "standalone", options = { LIBRETRO = "OFF" }, runtime_sha256 = "423ddae0d3795d8bab58adb72fadc520aa11411e8cd093a8696b2ef07825929e" },
 ]
+
+[verified_build]
+script = "build/build-flycast.sh"
+nested_submodules_required = true
+core_sha256 = "f4fc7a768a5ab1e4834409f9fd83d3dbf44efcdf9161c3545df4ab34672f923b"
+standalone_sha256 = "016d96496fd3870007696c79cae7643983def6992dc3cbd80ea5671c965ef8bb"
+compiler_comment = "GCC: (Debian 14.2.0-19) 14.2.0"
+bit_exact_to_board = false
+dependency_note = "Built binaries use the pinned bundled dependencies and add host libpulse/libzip/OpenMP links in standalone; board binaries were built from the same parent commit with a different dependency mix."

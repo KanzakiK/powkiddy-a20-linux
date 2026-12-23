@@ -38,7 +38,7 @@ verify_component() {
         die "$component is at $actual, expected $expected"
 
     if [ "$component" != "linux" ]; then
-        [ -z "$(git -C "$repo" status --porcelain)" ] ||
+        [ -z "$(git -C "$repo" status --porcelain --ignore-submodules=dirty)" ] ||
             die "$component working tree is dirty"
     fi
 }
@@ -53,9 +53,28 @@ materialize_component() {
         *) die "refusing to replace destination outside build cache: $destination" ;;
     esac
 
-    rm -rf -- "$destination"
-    mkdir -p "$destination"
-    git -C "$repo" archive HEAD | tar -x -C "$destination"
+    materialize_repo_tree "$repo" "$destination"
+}
+
+# git archive omits gitlink contents. Overlay every initialized nested
+# submodule at its recorded HEAD so upstream dependencies remain inside the
+# pinned parent commit without copying Git metadata.
+materialize_repo_tree() {
+    rm -rf -- "$2"
+    mkdir -p "$2"
+    git -C "$1" archive HEAD | tar -x -C "$2"
+
+    [ -f "$1/.gitmodules" ] || return 0
+    git -C "$1" config -f .gitmodules --get-regexp '\.path$' |
+        while read -r _ submodule_path; do
+            case "$submodule_path" in
+                ''|/*|*..*) die "unsafe submodule path in $1: $submodule_path" ;;
+            esac
+            [ -e "$1/$submodule_path/.git" ] ||
+                die "nested submodule is not initialized: $1/$submodule_path"
+            materialize_repo_tree \
+                "$1/$submodule_path" "$2/$submodule_path"
+        done
 }
 
 apply_series() {

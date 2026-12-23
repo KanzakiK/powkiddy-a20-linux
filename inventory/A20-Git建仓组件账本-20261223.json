@@ -479,11 +479,21 @@
         "standalone_sha256": "423ddae0d3795d8bab58adb72fadc520aa11411e8cd093a8696b2ef07825929e",
         "core_sha256": "b1fdef7bd0907a9ceefa02ed2ccfa49a7cd1d10162bd8fa660875b2a978cb46e"
       },
+      "verified_build": {
+        "script": "build/build-flycast.sh",
+        "nested_submodules_required": true,
+        "core_sha256": "f4fc7a768a5ab1e4834409f9fd83d3dbf44efcdf9161c3545df4ab34672f923b",
+        "standalone_sha256": "016d96496fd3870007696c79cae7643983def6992dc3cbd80ea5671c965ef8bb",
+        "compiler_comment": "GCC: (Debian 14.2.0-19) 14.2.0",
+        "bit_exact_to_board": false,
+        "dependency_note": "Standalone adds direct libgomp/libpulse/libzip links; runtime libraries are present in the rootfs."
+      },
       "in_repository": true,
       "repository_path": "components/flycast",
+      "build_script": "build/build-flycast.sh",
       "patch_path": "patches/flycast/0001-a20-flycast-gles.patch",
-      "status": "B",
-      "git_action": "upstream submodule plus complete patch"
+      "status": "A",
+      "git_action": "upstream submodule with initialized nested dependencies, complete patch and verified build script"
     },
     {
       "id": "ppsspp",
