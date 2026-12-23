@@ -10,6 +10,7 @@
     "windows_workspace": {
       "path": "D:\\WanJi\\A20",
       "git_repository": true,
+      "git_remote": null,
       "git_branch": "main",
       "initial_commit": "d51e56b",
       "backups_gib": 44.55,
@@ -232,8 +233,27 @@
         "base": "1da9bd5",
         "version": "Armbian OS 26.11.0 trixie"
       },
-      "status": "D",
-      "git_action": "pinned submodule or container base plus package manifests"
+      "repository_paths": [
+        "configs/apt",
+        "configs/rootfs",
+        "manifests/rootfs-packages.lock",
+        "build/build-rootfs.sh",
+        "build/rootfs-customize.sh"
+      ],
+      "verified_build": {
+        "method": "mmdebstrap minimal arm64 Debian Trixie plus chroot package install and A20 customization",
+        "manual_package_count": 589,
+        "board_package_count": 1164,
+        "first_build_package_count": 1107,
+        "lordos_versions_match_board": true,
+        "lordos_user_and_groups_verified": true,
+        "enabled_service_links_verified": true,
+        "missing_from_board_lock": 57,
+        "version_differences_from_board_lock": 24,
+        "note": "Missing packages are board residuals or recommended dependencies; version differences are rolling repository updates."
+      },
+      "status": "A",
+      "git_action": "versioned APT source definitions, package lists, rootfs builder, and board package lock"
     },
     {
       "id": "a20-platform-userspace",
@@ -520,15 +540,12 @@
     }
   ],
   "blockers": [
-    "Reproduce the #12 Image from a clean Linux submodule plus the committed A20 patch",
-    "Add automated DTS build and runtime hash verification",
-    "Recover current board a20-gamepad-std.py and board-only wrapper sources",
-    "Consolidate ES-DE and Cage patches; export Flycast, Mupen and RetroArch patches",
-    "Archive codecs scripts and separate production from experimental modules",
-    "Make U-Boot builds reproducible with fixed SOURCE_DATE_EPOCH",
+    "Build and verify LordOS, Cage, ES-DE, RetroArch, Flycast, PPSSPP, and Mupen64Plus-Next from the pinned submodules",
+    "Assemble the complete runtime closure into the rootfs and TF image",
+    "Reproduce the uInitrd and verify a fresh image boot on hardware",
+    "Implement and separately authorize the Android eMMC bootstrap step",
     "Establish provenance for prebuilt libretro cores",
-    "Capture complete dpkg package and toolchain manifests",
     "Decide scope for Wiliwili, MusicBox and YesPlayMusic",
-    "Finalize licensing and public/private boundary"
+    "Create the private remote backup and finalize the public/private boundary"
   ]
 }
