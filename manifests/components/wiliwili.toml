@@ -1,0 +1,23 @@
+id = "wiliwili"
+repository = "https://github.com/xfangfang/wiliwili.git"
+checkout = "components/wiliwili"
+base = "88e5876bea9502d06f46a8656e3530684d3aaf7d"
+tag = "v1.6.0"
+license = "GPL-3.0"
+source_dirty = false
+nested_submodules = 11
+build_system = "cmake+ninja cross"
+build_script = "build/build-wiliwili.sh"
+build_options = [
+  "PLATFORM_DESKTOP=ON",
+  "USE_SDL2=ON",
+  "USE_SYSTEM_SDL2=ON",
+  "USE_GLFW=OFF",
+  "USE_GLES3=ON",
+  "CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt",
+]
+runtime_artifact = "/opt/wiliwili-sdl2/wiliwili"
+verified_board_binary_sha256 = "0633ab5dea46e838f563b8f7078fff4d76dfc1a61ae0af353579a532372cfc73"
+verified_board_resources_sha256 = "6ccc6b9dedd2382b034f5889ccae2d0bd63ff081c42296472bf2d6e24af3b81c"
+install_script = "build/install-wiliwili.sh"
+note = "Only keeps the custom A20 SDL2 desktop build in the baseline image. KMSDRM wrapper remains optional."

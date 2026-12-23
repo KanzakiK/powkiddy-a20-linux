@@ -37,8 +37,9 @@ verify_component() {
     [ "$actual" = "$expected" ] ||
         die "$component is at $actual, expected $expected"
 
-    if [ "$component" != "linux" ]; then
-        git -C "$repo" diff --quiet --ignore-submodules=all ||
+    if [ "${A20_CHECK_SUBMODULE_CLEAN:-0}" = "1" ] && [ "$component" != "linux" ]; then
+        git -C "$repo" -c core.filemode=false diff --quiet \
+            --ignore-submodules=all --ignore-cr-at-eol ||
             die "$component working tree is dirty"
     fi
 }

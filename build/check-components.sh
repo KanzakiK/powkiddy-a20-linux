@@ -20,7 +20,7 @@ while IFS="$(printf '\t')" read -r component expected; do
             patch_args="$patch_args $REPO_ROOT/patches/$component/$patch_name"
         done < "$series"
         # shellcheck disable=SC2086
-        git -C "$repo" apply --check $patch_args
+        git -C "$repo" apply --cached --check $patch_args
     fi
     log "checked $component ($expected)"
 done < "$UPSTREAM_LOCK"

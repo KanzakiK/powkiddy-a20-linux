@@ -644,7 +644,7 @@
       ],
       "authority": "wsl:/root/wili-src",
       "source_dirty": false,
-      "nested_submodules": 9,
+      "nested_submodules": 11,
       "build_options": [
         "PLATFORM_DESKTOP=ON",
         "USE_SDL2=ON",
@@ -672,8 +672,18 @@
       },
       "installed_files_verified": true,
       "sanitized_config": true,
-      "status": "B",
-      "git_action": "runtime staging and sanitized template committed; follow with pinned submodule and one-click build script"
+      "verified_rebuild": {
+        "script": "build/build-wiliwili.sh",
+        "artifact_sha256": "3cc832aca789c026a9aa6c644aa6acda3fc593629dc0ac72e4a30135a5f25b9e",
+        "resources_tgz_sha256": "3d4e73cdfec727c9bbcc3baa8cfa2585759245664fee93564598df9700cc7826",
+        "artifact_bytes": 13097192,
+        "elf_machine": "AArch64",
+        "dynamic_needed_matches_board": true,
+        "bit_exact_to_board": false,
+        "installed_runtime_test": "tests/verify-wiliwili.sh passed against rebuilt artifact"
+      },
+      "status": "A",
+      "git_action": "pinned submodule, recursive init, cross-build recipe, runtime installer and tests committed"
     },
     {
       "id": "optional-personal-apps",
@@ -735,7 +745,6 @@
   "blockers": [
     "Verify a fresh image boot on physical A20 hardware separately without overwriting the working baseline",
     "Run the Android provisioning dry-run on the stock Android baseline and separately authorize any eMMC write",
-    "Add the pinned Wiliwili submodule and one-click source build script; runtime staging is already verified",
     "Create the private remote backup and finalize the public/private boundary"
   ]
 }

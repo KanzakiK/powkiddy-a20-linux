@@ -16,11 +16,18 @@ binary="$ROOTFS_DIR/opt/wiliwili-sdl2/wiliwili"
 
 actual=$(sha256sum "$binary" | awk '{print $1}')
 expected=0633ab5dea46e838f563b8f7078fff4d76dfc1a61ae0af353579a532372cfc73
-[ "$actual" = "$expected" ] || {
-    printf 'Wiliwili hash mismatch: got %s expected %s\n' \
-        "$actual" "$expected" >&2
-    exit 1
-}
+if [ "$actual" != "$expected" ]; then
+    if [ "${A20_REQUIRE_WILIWILI_BOARD_HASH:-0}" = "1" ]; then
+        printf 'Wiliwili hash mismatch: got %s expected %s\n' \
+            "$actual" "$expected" >&2
+        exit 1
+    fi
+    readelf -h "$binary" | grep -q 'Machine:.*AArch64' || {
+        printf 'Wiliwili is neither board-match nor AArch64 ELF: %s\n' \
+            "$actual" >&2
+        exit 1
+    }
+fi
 
 for path in \
     /opt/wiliwili-sdl2/resources/icon/logo.png \

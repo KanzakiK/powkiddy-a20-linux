@@ -17,5 +17,7 @@
 - `build/make-boot-files.sh`：生成带 rootfs UUID 的 `uEnv.txt` 和固定时间戳 `boot.scr`。
 - `build/fetch-prebuilt-cores.sh`：按 `manifests/prebuilt-libretro-cores.tsv` 校验并装配
   未改动的上游 aarch64 libretro 核心，不在默认构建中重编这些第三方成品。
+- `build/init-submodules.sh`：检出所有顶层子模块，以及 Flycast、PPSSPP 和 Wiliwili 必要嵌套依赖。
+- `build/build-wiliwili.sh`：从固定 `v1.6.0` 子模块交叉构建 Wiliwili SDL2/GLES3 运行时。
 - 所有构建使用 `git archive HEAD` 解出干净源树到 WSL 原生 `$HOME/.cache/a20-build`，不修改子模块；
   产物集中写入被忽略的 `out/`。Linux 构建默认产出完整 `Image + modules` 和 `Module.symvers`。

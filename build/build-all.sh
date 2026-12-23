@@ -31,6 +31,7 @@ fi
 "$SCRIPT_DIR/build-flycast.sh"
 "$SCRIPT_DIR/build-mupen64plus-next.sh"
 "$SCRIPT_DIR/build-ppsspp.sh"
+"$SCRIPT_DIR/build-wiliwili.sh"
 "$SCRIPT_DIR/fetch-prebuilt-cores.sh"
 
 if [ "${A20_SKIP_ROOTFS:-0}" != "1" ]; then
