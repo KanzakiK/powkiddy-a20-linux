@@ -622,26 +622,47 @@
       "kind": "application_layer",
       "upstreams": [
         {
-          "url": "https://github.com/neversharkkk/wiliwili-knulli.git",
-          "base": "848b12142e732a6b738a57a2cfb4b243faac2fc5"
+          "url": "https://github.com/xfangfang/wiliwili.git",
+          "base": "88e5876bea9502d06f46a8656e3530684d3aaf7d",
+          "tag": "v1.6.0"
         },
         {
-          "url": "https://github.com/Windstarry/wiliwili_for_aarch64.git",
-          "base": "7a5b53567dbc9b8c069c652a85287df5c7aeed37"
+          "url": "https://github.com/xfangfang/wiliwili-knulli.git",
+          "reference_note": "Earlier KMSDRM investigation reference; baseline SDL2 build comes from xfangfang/wiliwili v1.6.0."
         }
       ],
+      "authority": "wsl:/root/wili-src",
+      "source_dirty": false,
+      "nested_submodules": 9,
+      "build_options": [
+        "PLATFORM_DESKTOP=ON",
+        "USE_SDL2=ON",
+        "USE_SYSTEM_SDL2=ON",
+        "USE_GLFW=OFF",
+        "USE_GLES3=ON",
+        "CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt"
+      ],
       "runtime": {
+        "binary": "/opt/wiliwili-sdl2/wiliwili",
+        "binary_sha256": "0633ab5dea46e838f563b8f7078fff4d76dfc1a61ae0af353579a532372cfc73",
+        "resources_sha256": "6ccc6b9dedd2382b034f5889ccae2d0bd63ff081c42296472bf2d6e24af3b81c",
+        "matches_board": true
+      },
+      "optional_kmsdrm": {
         "binary": "/opt/wiliwili-sdl2kms/wiliwili",
         "wrapper": "/usr/local/bin/wiliwili-sdl2kms",
         "wrapper_declares_draft": true
       },
       "baseline_scope": {
         "include_wiliwili_sdl2": true,
-        "include_wiliwili_kmsdrm": true,
+        "include_wiliwili_kmsdrm": false,
+        "kmsdrm_note": "Manual experimental DRAFT wrapper; not part of the default desktop image closure.",
         "reason": "One of the few third-party Linux applications specifically compiled for A20; user confirmed it stays in the image."
       },
+      "installed_files_verified": true,
+      "sanitized_config": true,
       "status": "B",
-      "git_action": "close clean build provenance and stage custom aarch64 artifacts"
+      "git_action": "runtime staging and sanitized template committed; follow with pinned submodule and one-click build script"
     },
     {
       "id": "optional-personal-apps",

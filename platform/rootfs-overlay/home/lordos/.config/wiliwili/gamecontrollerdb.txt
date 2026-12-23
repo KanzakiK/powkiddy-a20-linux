@@ -1,0 +1,2 @@
+030000005e0400008e02000000010000,A20 Gamepad,a:b0,b:b1,x:b2,y:b3,back:b6,start:b7,guide:b8,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,righttrigger:a5,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,platform:Linux,
+050000005e040000e002000003090000,8BitDo Pro 2,a:b1,b:b2,x:b4,y:b5,back:b0,leftshoulder:b7,rightshoulder:b8,lefttrigger:a2,righttrigger:a5,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,

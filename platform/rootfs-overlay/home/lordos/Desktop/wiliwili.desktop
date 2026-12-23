@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=WiliWili
+Comment=WiliWili Bilibili client (SDL2 direct)
+Exec=env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus WAYLAND_DISPLAY=wayland-0 LORD_GPU=1 SDL_VIDEO_DRIVER=wayland /opt/wiliwili-sdl2/wiliwili
+Path=/opt/wiliwili-sdl2
+Icon=/opt/wiliwili-sdl2/resources/icon/logo.png
+Terminal=false
+Categories=Network;Video;
+StartupWMClass=wiliwili
