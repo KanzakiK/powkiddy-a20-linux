@@ -221,6 +221,17 @@
       },
       "in_repository": true,
       "repository_path": "platform/android-boot",
+      "provision_tool": {
+        "path": "platform/android-boot/provision-a20-android.py",
+        "default_mode": "dry-run",
+        "write_mode": "requires explicit --apply and separate authorization",
+        "env_device": "/dev/block/env",
+        "uboot_relative_sector": 128,
+        "uboot_size_bytes": 859648,
+        "readback_verified": true,
+        "offline_tests": "tests/test_android_boot.py passed",
+        "tested_with_real_device": false
+      },
       "generated_private_files": ["env-original-64k.bin", "env-chain-64k.bin"],
       "status": "B",
       "git_action": "platform/boot-env; exclude env-chain-64k.bin and raw devices"
@@ -723,7 +734,7 @@
   },
   "blockers": [
     "Verify a fresh image boot on physical A20 hardware separately without overwriting the working baseline",
-    "Implement and separately authorize the Android eMMC bootstrap step",
+    "Run the Android provisioning dry-run on the stock Android baseline and separately authorize any eMMC write",
     "Add the pinned Wiliwili submodule and one-click source build script; runtime staging is already verified",
     "Create the private remote backup and finalize the public/private boundary"
   ]

@@ -10,3 +10,6 @@ private_generated = [
   "env-original-64k.bin",
   "env-chain-64k.bin",
 ]
+provision_tool = "platform/android-boot/provision-a20-android.py"
+provision_default_mode = "dry-run"
+provision_offline_tests = "tests/test_android_boot.py"

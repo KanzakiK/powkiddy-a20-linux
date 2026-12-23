@@ -37,3 +37,20 @@ python3 platform/android-boot/build-env.py \
 
 守卫按链式语义判断，而不是比较整块 env 的固定 MD5。需要固定本机生成结果时，可以通过
 `A20_ENV_GUARD_EXPECTED_MD5` 设置可选校验值。
+
+## 原厂 Android 上的一站式准备工具
+
+`provision-a20-android.py` 默认只做 dry-run：通过 `adb` 以 root 读取设备的 `/dev/block/env`
+（8 MiB）备份到指定工作目录，从该设备自己的前 64 KiB 生成链式 env，并核对主线 U-Boot
+padded 文件的大小与 MD5。它不会在 dry-run 中写任何设备区域。
+
+只有在明确授权后带上 `--apply` 才会写入：
+
+- `/dev/block/env` 偏移 0 写入 64 KiB 链式 env；
+- `/dev/block/env` 相对扇区 128（eMMC raw 0x26a080）写入 859648 字节 U-Boot；
+- 立即分别读回并逐字节比较，失败即报错。
+
+`--install-guard` 另外把 `a20-env-guard.sh`、rc 和该设备生成的链式 env 安装到 `/vendor`。
+默认 U-Boot 路径为 `out/u-boot/uboot-v13-padded.bin`，默认校验 clean build padded MD5
+`bf5ea5cf9743e41f35154f88aa909623`。写 eMMC 前必须确认连接的是原厂 Android 设备；公开文档不包含
+设备原始 env 或固定二进制。
