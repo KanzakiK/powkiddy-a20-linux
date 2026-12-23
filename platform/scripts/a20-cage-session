@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+route=$(cat /run/a20/cage-route 2>/dev/null || true)
+case "$route" in
+    hdmi) preferred=HDMI-A-1 ;;
+    dsi) preferred=DSI-1 ;;
+    *) preferred="" ;;
+esac
+
+umask 0007
+exec /usr/bin/sg lordos -c "exec /usr/bin/env HOME=/root XDG_RUNTIME_DIR=/run/user/1000 WLR_DRM_DEVICES=/dev/dri/card0 WLR_RENDERER=gles2 WLR_SCENE_DISABLE_DIRECT_SCANOUT=1 A20_CAGE_OUTPUT=$preferred /usr/local/bin/cage-a20 -d -m last -- /usr/local/sbin/a20-cage-es-child"

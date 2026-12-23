@@ -254,6 +254,8 @@
       ],
       "input_repository_path": "platform/input",
       "rootfs_overlay_path": "platform/rootfs-overlay",
+      "services_path": "platform/services",
+      "scripts_path": "platform/scripts",
       "status": "B",
       "git_action": "platform/"
     },

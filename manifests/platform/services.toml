@@ -1,0 +1,20 @@
+id = "a20-services"
+units = [
+  { source = "platform/services/a20-battery.service", install = "/etc/systemd/system/a20-battery.service", sha256 = "e8c257ba4cffed3738daa90c72e7071d0bd5a6039d502cb3f5fe49b604106896", active = false, role = "fallback" },
+  { source = "platform/services/a20-cage.service", install = "/etc/systemd/system/a20-cage.service", sha256 = "783476b8e53b82eb073c145a0587232b1b415b698b83b3210865f9b0d8209946", active = false, role = "supervisor-activated" },
+  { source = "platform/services/a20-cpufreq-axp209.service", install = "/etc/systemd/system/a20-cpufreq-axp209.service", sha256 = "00d0117e86113af917ce1601f4e4e86c5c1fa444f1491638168495d1db0074d4", active = false, role = "fallback" },
+  { source = "platform/services/a20-cpufreq-schedutil.service", install = "/etc/systemd/system/a20-cpufreq-schedutil.service", sha256 = "be1ef978a54590cdf20303b2fc4c349e034caa01e3af099251635798c5380e9e", active = true, role = "boot" },
+  { source = "platform/services/a20-es-de.service", install = "/etc/systemd/system/a20-es-de.service", sha256 = "e3c49cc5d2bfdc17a99a172ec85433b4f319b9070bac38d914c9f72aecbf22f0", active = false, role = "fallback" },
+  { source = "platform/services/a20-keytest.service", install = "/etc/systemd/system/a20-keytest.service", sha256 = "ce3c86781d5e35c51e1a2b2b08fa79c01842aa69859552d246897838a40bbb21", active = false, role = "diagnostic" },
+  { source = "platform/services/a20-zram.service", install = "/etc/systemd/system/a20-zram.service", sha256 = "801486b17444bb1b2c1e8bb6d8324439a68dd1ce424b0365f2bfb65af30c3e98", active = true, role = "boot" },
+]
+scripts = [
+  { source = "platform/scripts/a20-gadget-init.sh", installs = ["/a20-gadget-init.sh", "/usr/local/sbin/a20-gadget-init.sh"], sha256 = "5bd2e8ba888fb02fafe750e72f01bc69b81fb50f8ebf0371bc030a79bae26f48" },
+  { source = "platform/scripts/a20-cage-session", install = "/usr/local/sbin/a20-cage-session", sha256 = "27385c3f665c6b74ba948ebdba9803dc7aa2337b7e4377777b630c472b04d8ac" },
+  { source = "platform/scripts/a20-cage-es-child", install = "/usr/local/sbin/a20-cage-es-child", sha256 = "4c15a07c790aa0c1ef599f26ef58017dca2e0b89e322877141ef68350fd89fc3" },
+  { source = "platform/scripts/a20-cpufreq-schedutil", install = "/usr/local/sbin/a20-cpufreq-schedutil", sha256 = "6a4c7c2b6c28e999c232489d8bdab674616ccf93191a1809e46a29aea2797883" },
+  { source = "platform/scripts/a20-cpufreq-axp209-init", install = "/usr/local/sbin/a20-cpufreq-axp209-init", sha256 = "4508537615a64665b16369214a2ad45b2d3f61a77825f189029b56e4d1b0ec6a" },
+  { source = "platform/scripts/a20-battery-link.sh", install = "/usr/local/sbin/a20-battery-link.sh", sha256 = "08c2ae96eaed693e214e0f5ed7d5efaf52cede1aa13ddbc2b3e90e68bf7b62a9" },
+  { source = "platform/scripts/a20-zram-setup.sh", install = "/usr/local/sbin/a20-zram-setup.sh", sha256 = "1b774a0751f07c404a1a527d2434f8e750829111cce4b5caf641426cadac14db" },
+  { source = "platform/scripts/a20-usb-mode", install = "/usr/local/sbin/a20-usb-mode", sha256 = "49c46898f0b65321f65cb4e51b3f99937dfd33391a7c1f44c1ab3514a7a8c363", active = false, role = "experimental" },
+]

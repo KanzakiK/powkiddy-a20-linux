@@ -1,0 +1,10 @@
+[Unit]
+Description=A20 zram swap (1G zstd)
+DefaultDependencies=no
+Before=swap.target local-fs.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/a20-zram-setup.sh
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target

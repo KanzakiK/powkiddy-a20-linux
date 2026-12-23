@@ -1,0 +1,12 @@
+[Unit]
+Description=A20 battery sysfs mirror (axp209 to power_supply)
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/a20-battery-link.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

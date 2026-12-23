@@ -1,0 +1,12 @@
+[Unit]
+Description=Restore AXP209 CPU regulator and cpufreq after early I2C settles
+After=systemd-modules-load.service
+Wants=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/a20-cpufreq-axp209-init
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

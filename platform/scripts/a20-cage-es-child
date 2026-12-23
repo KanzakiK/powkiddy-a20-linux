@@ -1,0 +1,20 @@
+#!/bin/sh
+rm -f /run/user/1000/a20-es-ready
+exec /usr/sbin/runuser -u lordos -- /usr/bin/env \
+    HOME=/home/lordos \
+    USER=lordos \
+    LOGNAME=lordos \
+    XDG_RUNTIME_DIR=/run/user/1000 \
+    DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+    XDG_CONFIG_HOME=/home/lordos/.config \
+    XDG_CACHE_HOME=/home/lordos/.cache \
+    XDG_DATA_HOME=/home/lordos/.local/share \
+    XDG_DATA_DIRS=/usr/local/share:/usr/share \
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    LANG=C.utf8 \
+    LC_ALL=C.utf8 \
+    SDL_VIDEODRIVER=wayland \
+    SDL_RENDER_DRIVER=opengles2 \
+    MALLOC_ARENA_MAX=2 \
+    A20_ES_READY_MARKER=/run/user/1000/a20-es-ready \
+    /opt/a20/es-de/es-de --home /home/lordos

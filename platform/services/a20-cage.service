@@ -1,0 +1,12 @@
+[Unit]
+Description=A20 Cage ES-DE compositor session
+After=local-fs.target user@1000.service
+Wants=user@1000.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/a20-cage-session
+KillSignal=SIGTERM
+KillMode=control-group
+TimeoutStopSec=12
+Restart=no

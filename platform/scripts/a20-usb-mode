@@ -1,0 +1,410 @@
+#!/bin/bash
+# a20-usb-mode - switch A20 USB-C port between host (OTG host) and device (NCM gadget)
+#
+# Design: dtb-work/m6-otg-prep.md sec.4 (Powkiddy A20 project workspace doc).
+# Requires the otg2 DTB (keys12 + ctrl/dwc2 dr_mode=otg, vbus-supply on ctrl,
+# usb-role-switch on dwc2, fixed VBUS regulator on GPIOH_6). On the keys12 DTB
+# the role-switch sysfs node exists (glue registers it unconditionally) but dwc2
+# stays a pure peripheral and no VBUS is driven - status reports that honestly;
+# host mode will not enumerate there. Do not use this script to paper over a wrong DTB.
+#
+# VBUS ownership: the meson-g12a glue driver enables/disables the vbus regulator
+# as part of the role write (role_set). This script NEVER touches the VBUS GPIO
+# or the regulator directly - single writer rule.
+#
+# Boot default: a systemd oneshot running "a20-usb-mode device" after the gadget
+# service is part of the construction checklist (unit added later, not in this
+# draft). Every boot must deterministically land in device/NCM (safe default,
+# USB SSH always available) regardless of Type-C ID pin float; the user switches
+# to host on demand.
+#
+# Usage:
+#   a20-usb-mode host [--force]
+#   a20-usb-mode device
+#   a20-usb-mode status
+# host requires --force when the current session rides usb0 (SSH_CONNECTION peer
+# routes via usb0, or default route via usb0 under SSH): the switch drops the
+# USB link. WiFi SSH (192.168.50.227) is the intended lifeline.
+#
+# Install target (construction task): /usr/local/sbin/a20-usb-mode
+# Failure handling: EXIT trap - any nonzero exit while a switch is in flight
+# attempts to restore device mode (always the safe direction) before exiting.
+
+set -u
+set -o pipefail
+
+PROG="a20-usb-mode"
+ROLE_FILE="/sys/class/usb_role/ffe09000.usb-role-switch/role"
+GADGET_NAME="a20"
+GADGET_DIR="/sys/kernel/config/usb_gadget/$GADGET_NAME"
+GADGET_INIT_CANDIDATES="/usr/local/sbin/a20-gadget-init.sh /usr/local/bin/a20-gadget-init.sh"
+NCM_ADDR="192.168.42.1"
+LOCK_FILE="/run/a20-usb-mode.lock"
+
+FORCE=0
+CMD=""
+ORIG_MODE=""
+SWITCHING=0
+RESTORING=0
+
+log() { echo "$PROG: $*"; }
+warn() { echo "$PROG: WARNING: $*" >&2; }
+die() { echo "$PROG: ERROR: $*" >&2; exit 1; }
+
+# ---------- state probes (all read-only) ----------
+
+role_state() {
+    if [ -r "$ROLE_FILE" ]; then
+        cat "$ROLE_FILE" 2>/dev/null
+    else
+        echo "missing"
+    fi
+}
+
+udc_name() {
+    local d
+    for d in /sys/class/udc/*; do
+        [ -e "$d" ] || continue
+        basename "$d"
+        return 0
+    done
+    echo ""
+}
+
+udc_state() {
+    local u
+    u="$(udc_name)"
+    if [ -n "$u" ] && [ -r "/sys/class/udc/$u/state" ]; then
+        cat "/sys/class/udc/$u/state" 2>/dev/null
+    else
+        echo "none"
+    fi
+}
+
+gadget_udc() {
+    if [ -r "$GADGET_DIR/UDC" ]; then
+        cat "$GADGET_DIR/UDC" 2>/dev/null
+    else
+        echo ""
+    fi
+}
+
+find_regulator_dir() {
+    local want="$1" d n
+    for d in /sys/class/regulator/regulator.*; do
+        [ -e "$d/name" ] || continue
+        n="$(cat "$d/name" 2>/dev/null)"
+        if [ "$n" = "$want" ]; then
+            echo "$d"
+            return 0
+        fi
+    done
+    echo ""
+}
+
+regulator_state() {
+    local d
+    d="$(find_regulator_dir "$1")"
+    if [ -n "$d" ] && [ -r "$d/state" ]; then
+        cat "$d/state" 2>/dev/null
+    else
+        echo "absent"
+    fi
+}
+
+usb0_addr() {
+    local a
+    a="$(ip -4 addr show dev usb0 2>/dev/null | awk '/inet /{print $2; exit}')"
+    if [ -n "$a" ]; then echo "$a"; else echo "none"; fi
+}
+
+route_dev_for() {
+    ip route get "$1" 2>/dev/null | awk '{for (i=1; i<=NF; i++) if ($i=="dev") {print $(i+1); exit}}'
+}
+
+ssh_rides_usb0() {
+    local peer dev
+    if [ -n "${SSH_CONNECTION:-}" ]; then
+        peer="$(echo "$SSH_CONNECTION" | awk '{print $1}')"
+        dev="$(route_dev_for "$peer")"
+        [ "$dev" = "usb0" ] && return 0
+        dev="$(ip route show default 2>/dev/null | awk '{for (i=1; i<=NF; i++) if ($i=="dev") {print $(i+1); exit}}')"
+        [ "$dev" = "usb0" ] && return 0
+    fi
+    return 1
+}
+
+# ---------- gadget bring-up (device mode) ----------
+
+find_gadget_init() {
+    local c
+    if [ -n "${A20_GADGET_INIT:-}" ] && [ -x "${A20_GADGET_INIT:-}" ]; then
+        echo "${A20_GADGET_INIT:-}"
+        return 0
+    fi
+    for c in $GADGET_INIT_CANDIDATES; do
+        if [ -x "$c" ]; then echo "$c"; return 0; fi
+    done
+    echo ""
+}
+
+bring_up_gadget() {
+    local init u
+    if [ -n "$(gadget_udc)" ]; then
+        return 0
+    fi
+    init="$(find_gadget_init)"
+    if [ -n "$init" ]; then
+        log "running gadget init: $init"
+        "$init" || warn "gadget init exited nonzero (continuing to verify state)"
+    elif [ -d "$GADGET_DIR" ]; then
+        u="$(udc_name)"
+        [ -n "$u" ] || return 1
+        echo "$u" > "$GADGET_DIR/UDC" 2>/dev/null || return 1
+    else
+        return 1
+    fi
+    [ -n "$(gadget_udc)" ]
+}
+
+restore_device_best_effort() {
+    [ "$RESTORING" -eq 1 ] && return 0
+    RESTORING=1
+    SWITCHING=0
+    warn "failure during switch - attempting restore to device mode"
+    if [ "$(role_state)" != "missing" ]; then
+        echo "device" > "$ROLE_FILE" 2>/dev/null || warn "restore: cannot write role=device to $ROLE_FILE"
+    fi
+    if [ -z "$(gadget_udc)" ]; then
+        bring_up_gadget || warn "restore: gadget bring-up failed (retry manually: $PROG device)"
+    fi
+    local r
+    r="$(role_state)"
+    if [ "$r" = "device" ]; then
+        log "restore: role=device reached"
+    else
+        warn "restore: role is '$r' - inspect with $PROG status"
+    fi
+}
+
+on_exit_trap() {
+    local rc=$?
+    if [ "$rc" -ne 0 ] && [ "$SWITCHING" -eq 1 ]; then
+        restore_device_best_effort
+    fi
+    exit "$rc"
+}
+trap on_exit_trap EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+acquire_lock() {
+    [ "$(id -u)" -eq 0 ] || die "must run as root for host/device (status is read-only)"
+    exec 200>"$LOCK_FILE" || die "cannot open lock file $LOCK_FILE"
+    if ! flock -n 200; then
+        die "another $PROG instance is running (lock $LOCK_FILE held)"
+    fi
+}
+
+preflight() {
+    [ "$(id -u)" -eq 0 ] || die "must run as root for host/device (status is read-only)"
+    if [ ! -r "$ROLE_FILE" ]; then
+        die "role switch node missing ($ROLE_FILE) - wrong DTB/kernel? expected otg2 DTB (ctrl+dwc2 dr_mode=otg). Aborting without touching USB."
+    fi
+}
+
+# ---------- host ----------
+
+cmd_host() {
+    preflight
+    ORIG_MODE="$(role_state)"
+    if [ "$ORIG_MODE" = "host" ]; then
+        log "already in host mode - nothing to do"
+        return 0
+    fi
+    if ssh_rides_usb0 && [ "$FORCE" -ne 1 ]; then
+        die "current session rides usb0 - switching to host drops the USB link and you will lose this session. Re-run with --force if intended; verify WiFi SSH (192.168.50.227) is reachable first."
+    fi
+    SWITCHING=1
+    local bound st tries r v
+    if [ -d "$GADGET_DIR" ]; then
+        bound="$(gadget_udc)"
+        if [ -n "$bound" ]; then
+            log "unbinding gadget $GADGET_NAME from UDC $bound"
+            echo "" > "$GADGET_DIR/UDC" || die "failed to unbind UDC via configfs ($GADGET_DIR/UDC)"
+        fi
+    fi
+    tries=0; st=""
+    while [ "$tries" -lt 10 ]; do
+        if [ -z "$(gadget_udc)" ]; then
+            st="$(udc_state)"
+            case "$st" in
+                configured|attached) ;;
+                *) break ;;
+            esac
+        fi
+        sleep 0.5; tries=$((tries+1))
+    done
+    [ -z "$(gadget_udc)" ] || die "UDC still bound after unbind attempt - aborting (still in device mode)"
+    if ip link show dev usb0 >/dev/null 2>&1; then
+        ip addr flush dev usb0 2>/dev/null || warn "could not flush usb0 addresses (non-fatal)"
+    fi
+    log "writing role=host (glue enables VBUS regulator + PHY host mode; this script never touches GPIO)"
+    echo "host" > "$ROLE_FILE" || die "role write host failed ($ROLE_FILE)"
+    tries=0; r=""
+    while [ "$tries" -lt 10 ]; do
+        r="$(role_state)"
+        [ "$r" = "host" ] && break
+        sleep 0.5; tries=$((tries+1))
+    done
+    [ "$r" = "host" ] || die "role did not settle to host (now '$r')"
+    v="$(regulator_state VBUS)"
+    case "$v" in
+        enabled) log "verified: role=host, VBUS regulator enabled" ;;
+        disabled) die "role=host but VBUS regulator is disabled - check DTB vbus-supply binding / GPIO polarity (prep sec.5 V3)" ;;
+        absent) warn "role=host but no VBUS regulator in sysfs (keys12 DTB? vbus-supply missing) - enumeration will likely fail; see prep sec.5" ;;
+        *) warn "VBUS regulator state unexpected: $v" ;;
+    esac
+    SWITCHING=0
+    log "host mode active. Plug in OTG device, then check: lsusb / $PROG status"
+    return 0
+}
+
+# ---------- device ----------
+
+cmd_device() {
+    preflight
+    ORIG_MODE="$(role_state)"
+    SWITCHING=1
+    local tries r st addr v
+    if [ "$ORIG_MODE" != "device" ]; then
+        log "writing role=device FIRST (glue disables VBUS before any gadget work)"
+        echo "device" > "$ROLE_FILE" || die "role write device failed ($ROLE_FILE)"
+    else
+        log "role already device"
+    fi
+    tries=0; r=""
+    while [ "$tries" -lt 10 ]; do
+        r="$(role_state)"
+        [ "$r" = "device" ] && break
+        sleep 0.5; tries=$((tries+1))
+    done
+    [ "$r" = "device" ] || die "role did not settle to device (now '$r')"
+    if ! bring_up_gadget; then
+        die "gadget bring-up failed: no gadget init found (env A20_GADGET_INIT or $GADGET_INIT_CANDIDATES) and no pre-configured gadget to bind. Role is device but NCM is down - fix gadget init, then re-run: $PROG device"
+    fi
+    tries=0; st=""
+    while [ "$tries" -lt 20 ]; do
+        st="$(udc_state)"
+        [ "$st" = "configured" ] && break
+        sleep 0.5; tries=$((tries+1))
+    done
+    addr="$(usb0_addr)"
+    v="$(regulator_state VBUS)"
+    case "$v" in
+        enabled) die "VBUS regulator still enabled in device mode - inconsistent glue/DT state, inspect with $PROG status" ;;
+        absent) warn "no VBUS regulator in sysfs (keys12 DTB?) - cannot confirm VBUS off from sysfs" ;;
+        disabled) ;;
+        *) warn "VBUS regulator state unexpected: $v" ;;
+    esac
+    if [ "$st" = "configured" ]; then
+        log "verified: role=device, UDC configured, bound to $(gadget_udc)"
+    else
+        log "bound OK: role=device, UDC bound to $(gadget_udc), state='$st' (not configured yet - PC absent or still enumerating; bound counts as success-with-note)"
+    fi
+    case "$addr" in
+        "$NCM_ADDR"/*) log "usb0 address OK: $addr" ;;
+        none) die "usb0 has no IPv4 address (expected ${NCM_ADDR}/24) - gadget init may have failed partway" ;;
+        *) warn "usb0 address is $addr (expected ${NCM_ADDR}/24)" ;;
+    esac
+    SWITCHING=0
+    log "device mode active: NCM at $NCM_ADDR (USB SSH)"
+    return 0
+}
+
+# ---------- status ----------
+
+cmd_status() {
+    local r st bound addr vbus vdir usb_pwr mn mx
+    r="$(role_state)"; st="$(udc_state)"; bound="$(gadget_udc)"
+    addr="$(usb0_addr)"
+    vbus="$(regulator_state VBUS)"
+    usb_pwr="$(regulator_state USB_PWR)"
+    echo "$PROG status"
+    echo "  role (ffe09000.usb-role-switch): $r"
+    echo "  UDC: $(udc_name) state=$st gadget-bound=${bound:-none}"
+    echo "  usb0 addr: $addr"
+    vdir="$(find_regulator_dir VBUS)"
+    if [ -n "$vdir" ]; then
+        mn="$(cat "$vdir/min_microvolts" 2>/dev/null || echo '?')"
+        mx="$(cat "$vdir/max_microvolts" 2>/dev/null || echo '?')"
+        echo "  VBUS regulator: state=$vbus min=${mn}uV max=${mx}uV"
+    else
+        echo "  VBUS regulator: absent (keys12 DTB? otg2 adds regulator-vbus on GPIOH_6)"
+    fi
+    echo "  USB_PWR rail (OTG PHY supply): $usb_pwr"
+    if [ "$r" = "host" ]; then
+        if [ "$vbus" = "enabled" ]; then
+            echo "  verdict: HOST-ACTIVE"; return 0
+        elif [ "$vbus" = "absent" ]; then
+            echo "  verdict: HOST-ROLE (no VBUS regulator - enumeration unlikely, check DTB)"; return 1
+        else
+            echo "  verdict: INCONSISTENT (role=host but VBUS=$vbus)"; return 1
+        fi
+    fi
+    if [ "$r" = "device" ]; then
+        case "$addr" in
+            "$NCM_ADDR"/*)
+                if [ -n "$bound" ]; then
+                    echo "  verdict: DEVICE-NCM-OK"; return 0
+                fi
+                echo "  verdict: INCONSISTENT (usb0 has addr but gadget unbound)"; return 1 ;;
+            none)
+                echo "  verdict: DEVICE-NOT-BOUND (role=device, bound='${bound:-none}', no usb0 addr)"; return 1 ;;
+            *)
+                echo "  verdict: DEVICE-NOT-BOUND (usb0 addr $addr, expected ${NCM_ADDR}/24)"; return 1 ;;
+        esac
+    fi
+    echo "  verdict: INCONSISTENT (role=$r)"
+    return 1
+}
+
+# ---------- main ----------
+
+usage() {
+    echo "usage: $PROG host [--force] | device | status" >&2
+    echo "  host     unbind gadget, write role=host (glue enables VBUS). --force required if this session rides usb0." >&2
+    echo "  device   write role=device FIRST (VBUS off), then restore NCM gadget at $NCM_ADDR." >&2
+    echo "  status   read-only: role, UDC state, usb0 addr, VBUS/USB_PWR rails, verdict line." >&2
+}
+
+main() {
+    [ $# -ge 1 ] || { usage; return 2; }
+    CMD="$1"; shift
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --force) FORCE=1 ;;
+            *) echo "$PROG: ERROR: unknown argument: $1" >&2; usage; return 2 ;;
+        esac
+        shift
+    done
+    case "$CMD" in
+        host)
+            acquire_lock
+            cmd_host
+            return $? ;;
+        device)
+            acquire_lock
+            cmd_device
+            return $? ;;
+        status)
+            if [ "$FORCE" -eq 1 ]; then warn "--force has no effect on status (read-only)"; fi
+            cmd_status
+            return $? ;;
+        *)
+            echo "$PROG: ERROR: unknown subcommand: $CMD" >&2
+            usage
+            return 2 ;;
+    esac
+}
+main "$@"

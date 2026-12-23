@@ -1,0 +1,38 @@
+#!/bin/sh
+set -eu
+
+POLICY=/sys/devices/system/cpu/cpufreq/policy0
+TUNING=/sys/devices/system/cpu/cpufreq/schedutil/rate_limit_us
+RATE_LIMIT_US=100000
+
+wait_for_path() {
+    path=$1
+    i=0
+    while [ ! -e "$path" ]; do
+        if [ "$i" -ge 100 ]; then
+            echo "timed out waiting for $path" >&2
+            exit 1
+        fi
+        i=$((i + 1))
+        sleep 0.05
+    done
+}
+
+wait_for_path "$POLICY/scaling_governor"
+
+if [ "$(cat "$POLICY/scaling_governor")" != "schedutil" ]; then
+    echo schedutil > "$POLICY/scaling_governor"
+fi
+
+wait_for_path "$TUNING"
+echo "$RATE_LIMIT_US" > "$TUNING"
+
+current_governor=$(cat "$POLICY/scaling_governor")
+current_limit=$(cat "$TUNING")
+if [ "$current_governor" != "schedutil" ] ||
+   [ "$current_limit" != "$RATE_LIMIT_US" ]; then
+    echo "cpufreq tuning verification failed: governor=$current_governor rate_limit_us=$current_limit" >&2
+    exit 1
+fi
+
+echo "cpufreq tuning active: governor=$current_governor rate_limit_us=$current_limit"

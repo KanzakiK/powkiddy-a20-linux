@@ -1,0 +1,26 @@
+[Unit]
+Description=A20 EmulationStation DE KMSDRM session
+After=local-fs.target user@1000.service
+Wants=user@1000.service
+
+[Service]
+Type=simple
+User=lordos
+Group=lordos
+SupplementaryGroups=input video render audio
+Environment=HOME=/home/lordos
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+Environment=SDL_VIDEODRIVER=kmsdrm
+Environment=SDL_VIDEO_KMSDRM_DEVICE=/dev/dri/card0
+Environment=SDL_VIDEO_KMSDRM_REQUIRE_DRM_MASTER=1
+Environment=SDL_RENDER_DRIVER=opengles2
+Environment=MALLOC_ARENA_MAX=2
+UnsetEnvironment=DISPLAY WAYLAND_DISPLAY
+ExecStart=/opt/a20/es-de/es-de --home /home/lordos
+TimeoutStopSec=15
+KillMode=control-group
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

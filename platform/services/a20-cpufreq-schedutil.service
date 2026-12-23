@@ -1,0 +1,12 @@
+[Unit]
+Description=A20 CPU schedutil rate limit (100 ms)
+After=sysinit.target
+Before=a20-stated.service cage-a20.service lordos.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/a20-cpufreq-schedutil
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

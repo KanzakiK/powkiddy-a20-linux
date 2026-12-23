@@ -1,0 +1,74 @@
+#!/bin/sh
+set -u
+
+LOG=/run/a20-cpufreq-axp209.log
+
+log() {
+    printf '%s %s\n' "$(date -Is)" "$*" >> "$LOG"
+}
+
+has_vddcpu() {
+    for f in /sys/class/regulator/regulator.*/name; do
+        [ -r "$f" ] || continue
+        [ "$(cat "$f" 2>/dev/null)" = "vddcpu0" ] && return 0
+    done
+    return 1
+}
+
+cpufreq_ready() {
+    [ -d /sys/devices/system/cpu/cpufreq/policy0 ]
+}
+
+if has_vddcpu && cpufreq_ready; then
+    log "already ready"
+    exit 0
+fi
+
+i=0
+ready=0
+while [ "$i" -lt 90 ]; do
+    if has_vddcpu; then
+        ready=1
+        break
+    fi
+
+    if dmesg 2>/dev/null | grep -q 'a20-axp209-psy: REG30 0x'; then
+        log "AXP209 I2C ready; binding axp20x-regulator.0"
+        if [ -w /sys/bus/platform/drivers/axp20x-regulator/bind ]; then
+            printf 'axp20x-regulator.0\n' \
+                > /sys/bus/platform/drivers/axp20x-regulator/bind \
+                2>/dev/null || log "axp20x-regulator bind failed"
+        fi
+        sleep 1
+        if has_vddcpu; then
+            ready=1
+            break
+        fi
+    fi
+
+    i=$((i + 1))
+    sleep 1
+done
+
+if [ "$ready" -ne 1 ]; then
+    log "timeout waiting for vddcpu0"
+    exit 1
+fi
+
+i=0
+while [ "$i" -lt 30 ]; do
+    if cpufreq_ready; then
+        log "cpufreq policy0 ready"
+        exit 0
+    fi
+    if [ -w /sys/bus/platform/drivers/cpufreq-dt/bind ]; then
+        printf 'cpufreq-dt\n' \
+            > /sys/bus/platform/drivers/cpufreq-dt/bind \
+            2>/dev/null || true
+    fi
+    i=$((i + 1))
+    sleep 1
+done
+
+log "timeout waiting for cpufreq policy0"
+exit 1
