@@ -1,0 +1,12 @@
+id = "a20-android-boot"
+source_dir = "platform/android-boot"
+env_size = 65536
+bootcmd = "mmc dev 1; mmc read 0x3000000 0x26c000 1; if itest.b *0x3000000 == 0x42; then mw.b 0x3000000 0 0x200; mmc write 0x3000000 0x26c000 1; run storeboot; fi; if itest.b *0x3000000 == 0x43; then mw.b 0x3000000 0 0x200; mmc write 0x3000000 0x26c000 1; run update; fi; if mmc dev 0; then mmc dev 1; mmc read 0x1000000 0x26a080 0x68f; go 0x1000000; else mmc dev 1; run storeboot; fi"
+files = [
+  { source = "platform/android-boot/a20-env-guard.sh", install = "/vendor/bin/a20-env-guard.sh", mode = "0755" },
+  { source = "platform/android-boot/a20_env_guard.rc", install = "/vendor/etc/init/a20_env_guard.rc", mode = "0644" },
+]
+private_generated = [
+  "env-original-64k.bin",
+  "env-chain-64k.bin",
+]

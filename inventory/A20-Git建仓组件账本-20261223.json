@@ -201,6 +201,9 @@
       "delta": {
         "protocol": ["eMMC chain bootcmd", "marker 0x42", "marker 0x43", "ANDROID vendor env guard"]
       },
+      "in_repository": true,
+      "repository_path": "platform/android-boot",
+      "generated_private_files": ["env-original-64k.bin", "env-chain-64k.bin"],
       "status": "B",
       "git_action": "platform/boot-env; exclude env-chain-64k.bin and raw devices"
     },
