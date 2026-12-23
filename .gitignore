@@ -37,6 +37,7 @@
 *.mod
 *.mod.c
 *.cmd
+!/configs/boot/boot.cmd
 modules.order
 Module.symvers
 

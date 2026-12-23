@@ -1,0 +1,9 @@
+id = "a20-tf-boot-files"
+boot_cmd = "configs/boot/boot.cmd"
+uEnv_template = "configs/boot/uEnv.txt.in"
+build_script = "build/make-boot-files.sh"
+boot_epoch = 1797758045
+runtime_boot_scr_sha256 = "55344121b727f24ac714cf9f2b885ef792758e5ebcb64255632e2688e7d11380"
+notes = [
+  "The current /roms/uEnv.txt root UUID is device/rootfs-specific and generated at image build time.",
+]

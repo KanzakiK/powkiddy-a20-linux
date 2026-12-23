@@ -261,6 +261,7 @@
       "wrappers_path": "platform/wrappers",
       "display_path": "platform/display",
       "emulator_config_path": "platform/rootfs-overlay",
+      "boot_files_path": "configs/boot",
       "display_verified": {
         "drm_switch_rebuild_matches_board": true,
         "kms_splash_rebuild_sha256": "21445deba988d0dce6fd1085ff0a762f6e6ea3bd8f805dc52d85283fa28c7c18",
