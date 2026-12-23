@@ -8,3 +8,8 @@
 	url = https://github.com/unifreq/linux-6.18.y.git
 	ignore = dirty
 	shallow = true
+
+[submodule "components/meson-sm1-codecs"]
+	path = components/meson-sm1-codecs
+	url = https://github.com/ray38080289/meson-sm1-codecs.git
+	shallow = true

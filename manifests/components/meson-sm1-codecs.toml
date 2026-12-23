@@ -1,0 +1,19 @@
+id = "meson-sm1-codecs"
+repository = "https://github.com/ray38080289/meson-sm1-codecs.git"
+checkout = "components/meson-sm1-codecs"
+base = "eb7a44464af1c7793f793698e309abe4e6ad82da"
+patch_series = "patches/meson-sm1-codecs/series"
+license = "GPL-2.0"
+target_kernel = "6.18.66-ophub"
+build_modules = ["vdec/meson-vdec.ko", "venc-h264/amvenc_avc.ko", "venc-hevc/amvenc_hevc.ko"]
+build_user_tool = "venc-h264/venc"
+firmware = "fetched separately by upstream get-firmware.py; never committed"
+production_autoload = ["meson_vdec", "amvenc_avc"]
+experimental_not_autoloaded = ["amvenc_hevc"]
+verified_rebuild = [
+  { artifact = "vdec/meson-vdec.ko", sha256 = "df87a3a2c47319d2d3d93db842e3631b6992c74cf2bd43deaac667a95eb9f6bc" },
+  { artifact = "venc-h264/amvenc_avc.ko", sha256 = "268c76a5ab2d6bd8230c761c5b5fd7831503e7ea42e988dc86afbcc90220eefe" },
+  { artifact = "venc-hevc/amvenc_hevc.ko", sha256 = "9ceb2945035e0b1f4ba198018cd1ce973746bb989e12125525168114765347d9" },
+  { artifact = "venc-h264/venc", sha256 = "c4433ecbfbd98dc5e3562ec277a69284ea5b328f1b1cf019be757f45a854f8a3" },
+]
+verified_vermagic = "6.18.66-ophub SMP preempt mod_unload aarch64"

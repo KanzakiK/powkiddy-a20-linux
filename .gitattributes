@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.patch text eol=lf
+*.patch -whitespace
 *.diff text eol=lf
 *.sh text eol=lf
 *.py text eol=lf

@@ -1,0 +1,48 @@
+diff --git a/vdec/vdec.h b/vdec/vdec.h
+index cd956b0..9a79ef6 100644
+--- a/vdec/vdec.h
++++ b/vdec/vdec.h
+@@ -14,6 +14,11 @@
+ #include <media/videobuf2-v4l2.h>
+ #include <media/v4l2-ctrls.h>
+ #include <media/v4l2-device.h>
++/* 6.12 compat: file_to_v4l2_fh added in 6.18 */
++#ifndef file_to_v4l2_fh
++#define file_to_v4l2_fh(filp) ((struct v4l2_fh *)(filp)->private_data)
++#endif
++
+ #include <linux/soc/amlogic/meson-canvas.h>
+ 
+ #include "vdec_platform.h"
+diff --git a/venc-h264/venc_v4l2.c b/venc-h264/venc_v4l2.c
+index b253cb4..247cc75 100644
+--- a/venc-h264/venc_v4l2.c
++++ b/venc-h264/venc_v4l2.c
+@@ -15,6 +15,11 @@
+ #include <media/v4l2-event.h>
+ #include <media/v4l2-ioctl.h>
+ #include <media/v4l2-mem2mem.h>
++/* 6.12 compat: file_to_v4l2_fh added in 6.18 */
++#ifndef file_to_v4l2_fh
++#define file_to_v4l2_fh(filp) ((struct v4l2_fh *)(filp)->private_data)
++#endif
++
+ #include <media/videobuf2-dma-contig.h>
+ 
+ #include "compat.h"
+diff --git a/venc-hevc/venc_v4l2.c b/venc-hevc/venc_v4l2.c
+index 5482392..d8261c0 100644
+--- a/venc-hevc/venc_v4l2.c
++++ b/venc-hevc/venc_v4l2.c
+@@ -15,6 +15,11 @@
+ #include <media/v4l2-event.h>
+ #include <media/v4l2-ioctl.h>
+ #include <media/v4l2-mem2mem.h>
++/* 6.12 compat: file_to_v4l2_fh added in 6.18 */
++#ifndef file_to_v4l2_fh
++#define file_to_v4l2_fh(filp) ((struct v4l2_fh *)(filp)->private_data)
++#endif
++
+ #include <media/videobuf2-dma-contig.h>
+ 
+ #include "w4enc.h"
