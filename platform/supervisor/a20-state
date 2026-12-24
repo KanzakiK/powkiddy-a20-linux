@@ -39,7 +39,7 @@ def print_status(response, as_json=False):
     power = state.get("power", {})
     print(
         f"a20-stated version={state.get('version')} pid={state.get('pid')} "
-        f"time={state.get('time')}"
+        f"time={state.get('time')} locale={state.get('locale')!r}"
     )
     print(
         f"video compositor={video.get('es_compositor')} "
@@ -81,6 +81,7 @@ def main(argv):
             "       a20-state reconcile\n"
             "       a20-state audio-volume ROUTE VALUE [mute|unmute]\n"
             "       a20-state ui-switch es|lordos\n"
+            "       a20-state locale zh-CN|en-US\n"
             "       a20-state screen on|off\n"
             "       a20-state power-menu open|close\n"
             "       a20-state menu next|previous|accept|cancel\n"
@@ -117,6 +118,18 @@ def main(argv):
                 print(response.get("error", "request failed"), file=sys.stderr)
                 return 1
             print("queued" if response.get("queued") else "ok")
+            return 0
+        if cmd == "locale":
+            if len(argv) < 3 or argv[2] not in ("zh-CN", "en-US"):
+                print("missing zh-CN|en-US", file=sys.stderr)
+                return 2
+            response = request(
+                {"cmd": "locale-set", "locale": argv[2]}
+            )
+            if not response.get("ok"):
+                print(response.get("error", "request failed"), file=sys.stderr)
+                return 1
+            print("queued")
             return 0
         if cmd == "screen":
             if len(argv) < 3:

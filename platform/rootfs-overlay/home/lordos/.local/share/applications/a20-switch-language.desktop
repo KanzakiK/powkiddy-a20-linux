@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Switch Language
+Name[zh_CN]=切换语言
+Comment=Switch the A20 desktop, front end and emulator language
+Comment[zh_CN]=切换 A20 桌面、前端和模拟器语言
+Exec=/usr/local/bin/a20-locale-switch
+Terminal=false
+Categories=Settings;

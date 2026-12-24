@@ -1,8 +1,8 @@
 id = "a20-supervisor"
 source_dir = "platform/supervisor"
 files = [
-  { source = "platform/supervisor/a20-stated", install = "/usr/local/sbin/a20-stated", mode = "0755", sha256 = "0d6a339ad773feb8551d70c8baa6b95d542de1a63f48a27c0032a7589dd79966" },
-  { source = "platform/supervisor/a20-state", install = "/usr/local/bin/a20-state", mode = "0755", sha256 = "8ec6d529878e5b3f85b3db81e7888adea1f20a4b1e6a5c6cd4fe0b37a156b0a5" },
+  { source = "platform/supervisor/a20-stated", install = "/usr/local/sbin/a20-stated", mode = "0755", sha256 = "c80274a1cb44701ce99c26f1372c27fd9432f427c0a79a2f60bcbc9ba6246abd" },
+  { source = "platform/supervisor/a20-state", install = "/usr/local/bin/a20-state", mode = "0755", sha256 = "89185ca4cb4ee5cf35ca7ad6d90552799fb3f1c63641aa54bc3548a1af47b0e3" },
   { source = "platform/services/a20-stated.service", install = "/etc/systemd/system/a20-stated.service", mode = "0644", sha256 = "57e0c0e4082bdd99144401e36e4e0855b301fbf5cff862d64ff2b89c167ab79d" },
 ]
 service = "a20-stated.service"

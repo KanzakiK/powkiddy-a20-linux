@@ -11,6 +11,8 @@
 - A20 实机运行契约只读取证（`capture_board_runtime.py` /
   `board_runtime_probe.py`）
 - A20 统一界面语言状态与各组件离线往返测试（`test_a20_locale.py`）
+- supervisor 安全语言切换顺序和用户侧 socket 协议测试
+  （`test_supervisor_locale.py`，POSIX）
 - rootfs-to-rootfs 静态基线对比（`compare_rootfs_static.py`，包含普通文件、
   符号链接类型与链接目标）
 - 输出产物清单完整性检查

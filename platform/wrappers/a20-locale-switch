@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Request a safe A20 language switch through the user UI socket."""
+
+import os
+import socket
+import sys
+
+SOCKET_PATH = os.environ.get("A20_UI_SOCKET", "/run/a20/ui.sock")
+STATE_PATH = os.environ.get("A20_LOCALE_STATE", "/etc/a20-locale.conf")
+CODES = ("zh-CN", "en-US")
+
+
+def current_locale():
+    try:
+        with open(STATE_PATH, encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("A20_LOCALE="):
+                    value = line.split("=", 1)[1].strip()
+                    return value if value in CODES else ""
+    except OSError:
+        pass
+    return ""
+
+
+def main(argv):
+    current = current_locale()
+    if not current:
+        print("managed locale state is unavailable", file=sys.stderr)
+        return 1
+    if len(argv) == 1:
+        target = "en-US" if current == "zh-CN" else "zh-CN"
+    elif len(argv) == 2 and argv[1] in CODES:
+        target = argv[1]
+    else:
+        print("usage: a20-locale-switch [zh-CN|en-US]", file=sys.stderr)
+        return 2
+    if target == current:
+        return 0
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        client.settimeout(45.0)
+        client.connect(SOCKET_PATH)
+        client.sendall(f"LOCALE {target}\n".encode("ascii"))
+        response = client.recv(512).decode("ascii", "replace").strip()
+    except OSError as exc:
+        print(f"a20-stated unavailable: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        client.close()
+    if response.startswith("OK"):
+        return 0
+    print(response or "request failed", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

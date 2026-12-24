@@ -59,6 +59,9 @@ ES_EXE = "/opt/a20/es-de/es-de"
 CAGE_EXE = "/usr/local/bin/cage-a20"
 RETROARCH_EXE = "/opt/a20/retroarch-gles3/bin/retroarch"
 POWER_OVERLAY_EXE = "/usr/local/bin/a20-power-overlay"
+A20_LOCALE_TOOL = "/usr/local/sbin/a20-locale"
+LOCALE_STATE_PATH = "/etc/a20-locale.conf"
+LOCALE_CODES = ("zh-CN", "en-US")
 POWER_MENU_ITEMS = ("continue", "reboot", "poweroff")
 POWER_OVERLAY_LEASE_S = 1.0
 POWER_OVERLAY_GRACE_S = 2.0
@@ -139,6 +142,14 @@ def read_text(path):
             return f.read().strip()
     except OSError:
         return ""
+
+
+def read_locale_code():
+    for line in read_text(LOCALE_STATE_PATH).splitlines():
+        if line.startswith("A20_LOCALE="):
+            value = line.split("=", 1)[1].strip()
+            return value if value in LOCALE_CODES else ""
+    return ""
 
 
 def read_json(path):
@@ -2612,6 +2623,53 @@ pcm.!default {{
         log(f"ui_switch_request desired={target} previous={current} source={source}")
         return True, ""
 
+    def set_locale(self, target, source):
+        if target not in LOCALE_CODES:
+            return False, "unsupported locale"
+        if self.ui_transition_active or self.video_transition_active:
+            return False, "front end transition active"
+        if self.es_game_running() or pids_with_executable("/usr/bin/retroarch"):
+            return False, "cannot change language while a game is running"
+        current = read_locale_code()
+        if not current:
+            return False, "managed locale state is unavailable"
+        if current == target:
+            log(f"locale_request target={target} source={source} unchanged=1")
+            return True, ""
+        if self.current_frontend() not in FRONTENDS:
+            return False, "front end is not ready"
+        if self.menu_open:
+            self.menu_close("locale_change")
+        ok, err = self.stop_all_frontends()
+        if not ok:
+            self.ui_last_error = f"locale stop failed: {err}"
+            self.ui_retry_after = time.monotonic() + 1.0
+            self.write_states()
+            return False, self.ui_last_error
+        rc, output = run_command(
+            [A20_LOCALE_TOOL, "set", target],
+            timeout=15,
+        )
+        self.ui_state = "STARTING"
+        self.ui_retry_after = 0.0
+        if rc != 0:
+            detail = " | ".join(output.splitlines()[-4:])
+            self.ui_last_error = f"locale apply failed: {detail or rc}"
+            log(
+                f"locale_change_failed from={current} to={target} "
+                f"source={source} rc={rc} detail={detail!r}"
+            )
+            self.write_states()
+            return False, self.ui_last_error
+        self.ui_last_error = ""
+        self.ui_failures = 0
+        log(
+            f"locale_changed from={current} to={target} "
+            f"source={source} restart=queued"
+        )
+        self.write_states()
+        return True, ""
+
     def desired_route_for_ui(self):
         snapshot = self.observe_video()
         if not self.video_desired.get("dock_on_connect", True):
@@ -2672,6 +2730,9 @@ pcm.!default {{
         if parts[0] == "SWITCH" and len(parts) == 2:
             ok, err = self.set_ui_desired(parts[1], "ui.sock")
             return "OK queued\n" if ok else f"ERR {err}\n"
+        if parts[0] == "LOCALE" and len(parts) == 2:
+            ok, err = self.set_locale(parts[1], "ui.sock")
+            return "OK\n" if ok else f"ERR {err}\n"
         if parts[0] == "SCREEN" and len(parts) == 2:
             ok, err = self.set_screen_power(parts[1], "ui.sock")
             return "OK\n" if ok else f"ERR {err}\n"
@@ -3072,6 +3133,7 @@ pcm.!default {{
             "time": now_iso(),
             "pid": os.getpid(),
             "es_compositor": self.es_compositor,
+            "locale": read_locale_code(),
             "video": video,
             "audio": audio,
             "ui": ui,
@@ -3171,6 +3233,16 @@ pcm.!default {{
             return {
                 "ok": True,
                 "queued": self.current_frontend() != target,
+                "state": self.build_status(),
+            }
+        if cmd == "locale-set":
+            target = request.get("locale")
+            ok, err = self.set_locale(target, "control.sock")
+            if not ok:
+                return {"ok": False, "error": err}
+            return {
+                "ok": True,
+                "queued": True,
                 "state": self.build_status(),
             }
         if cmd == "power-short":

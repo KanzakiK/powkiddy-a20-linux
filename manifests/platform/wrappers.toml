@@ -7,4 +7,5 @@ files = [
   { name = "a20-retroarch", install = "/usr/local/bin/a20-retroarch", sha256 = "0530d6f71bfc831f51bfb8cb396e983adc9f7bf8c07d56da220719ed08e2ebcd" },
   { name = "a20-frontend-switch", install = "/usr/local/bin/a20-frontend-switch", sha256 = "2df3f44a465311399358a4775821870304536281f329f800685322e30bb04142" },
   { name = "a20-system-action", install = "/usr/local/bin/a20-system-action", sha256 = "e960ca2f080bcce96e91771a749db3f7c8d85a1155b27947d3fe5eda0cd56ef1" },
+  { name = "a20-locale-switch", install = "/usr/local/bin/a20-locale-switch", sha256 = "e6bcc00c476980cb5513badb77921cb1db5b55b01a26b20b45112e6bb0c75a4b" },
 ]

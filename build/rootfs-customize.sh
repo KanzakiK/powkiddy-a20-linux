@@ -91,6 +91,7 @@ do
         "$TARGET/usr/lib/systemd/system/$file"
 done
 chmod 0755 "$TARGET/home/lordos/ES-DE/a20-switch/switch-to-lordos.sh"
+chmod 0755 "$TARGET/home/lordos/ES-DE/a20-switch/toggle-language.sh"
 install -m 0755 "$REPO_ROOT/platform/supervisor/a20-stated" \
     "$TARGET/usr/local/sbin/a20-stated"
 install -m 0755 "$REPO_ROOT/platform/supervisor/a20-state" \
@@ -117,6 +118,7 @@ install -m 0755 "$REPO_ROOT/platform/scripts/a20-gadget-init.sh" \
     "$TARGET/a20-gadget-init.sh"
 
 for file in "$REPO_ROOT"/platform/wrappers/*; do
+    [ -f "$file" ] || continue
     name=${file##*/}
     case "$name" in
         README.md) continue ;;

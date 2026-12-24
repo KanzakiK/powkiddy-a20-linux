@@ -79,6 +79,8 @@ for path in \
     /usr/lib/systemd/system/serial-getty@.service.d/10-term.conf \
     /usr/lib/systemd/system/systemd-modules-load.service.d/10-timeout.conf \
     /home/lordos/.local/share/applications/a20-switch-es.desktop \
+    /home/lordos/.local/share/applications/a20-switch-language.desktop \
+    /home/lordos/ES-DE/a20-switch/toggle-language.sh \
     "/home/lordos/.config/retroarch/autoconfig/Microsoft X-Box 360 pad.cfg"
 do
     check_file "$path"
@@ -358,6 +360,7 @@ for file in \
     /usr/local/sbin/a20-gamepad-std.py \
     /usr/local/bin/a20-es-de \
     /usr/local/bin/a20-retroarch \
+    /usr/local/bin/a20-locale-switch \
     /opt/a20/retroarch-gles3/bin/retroarch \
     /usr/local/bin/a20-flycast \
     /usr/local/bin/a20-ppsspp \

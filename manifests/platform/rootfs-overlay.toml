@@ -35,7 +35,9 @@ files = [
   { path = "home/lordos/.config/retroarch/config/PPSSPP/PPSSPP.opt", sha256 = "c4965142fa726cb5854b25efc8fed6465b3bdebc325cdf03a1182d68ae5258d0" },
   { path = "home/lordos/ES-DE/custom_systems/es_systems.xml", sha256 = "e71392cd99db291456ffc4829c69ecb352a487b231d47b3d2a9f732ce1dfdb66" },
   { path = "home/lordos/ES-DE/settings/es_settings.xml", sha256 = "85ddf271b4422c28e0d1f87d63bce121cc934d01955a0f138046520c53599f38" },
+  { path = "home/lordos/.local/share/applications/a20-switch-language.desktop", sha256 = "93f9ecf0863930fdf462ce29d1ff25b75d9d31b719f0ef6dd4fef4451e7f1822" },
   { path = "home/lordos/ES-DE/a20-switch/switch-to-lordos.sh", sha256 = "b89bf20dc9155ffa6d8ef0c8c94ed0fe81cf454c7d0b37d8cb48d2824d40ec6e", mode = "0755" },
+  { path = "home/lordos/ES-DE/a20-switch/toggle-language.sh", sha256 = "763bdc9ff79f7a8e349ba809a48ddaf2ce6bde2b409a3ce948bc07165a1983a8", mode = "0755" },
 ]
 excluded_package_owned = [
   "etc/pipewire/pipewire-pulse.conf.d/lordos-no-modules.conf",
