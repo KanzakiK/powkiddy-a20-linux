@@ -2,6 +2,7 @@
 set -eu
 
 ROOTFS_DIR=${1:?usage: verify-rootfs-base.sh ROOTFS_DIR}
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
 [ -d "$ROOTFS_DIR" ] || {
     printf 'missing rootfs: %s\n' "$ROOTFS_DIR" >&2
@@ -304,10 +305,8 @@ for group in audio video input render; do
     esac
 done
 
-root_password_state=$(chroot "$ROOTFS_DIR" passwd -S root | awk '{ print $2 }')
-if [ "$root_password_state" = "L" ] &&
-   [ ! -s "$ROOTFS_DIR/root/.ssh/authorized_keys" ]; then
-    printf 'image has no root login path (locked password and no authorized_keys)\n' >&2
+if ! sh "$SCRIPT_DIR/check-rootfs-login.sh" "$ROOTFS_DIR"; then
+    printf 'image has no usable login path (root/lordos locked and no keys)\n' >&2
     exit 1
 fi
 

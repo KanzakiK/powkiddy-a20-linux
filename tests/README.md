@@ -7,6 +7,7 @@
 - DTS 到 DTB 的构建与哈希比对
 - U-Boot 镜像大小、填充和分区规则检查
 - rootfs 清单和服务静态检查
+- rootfs 登录路径检查（`verify-rootfs-base.sh` / `check-rootfs-login.sh`）
 - A20 运行时 ELF 动态库闭包检查（`verify-runtime-deps.sh`）
 - A20 实机运行契约只读取证（`capture_board_runtime.py` /
   `board_runtime_probe.py`）与离线自动断言/分类（`audit_runtime_contract.py`）
