@@ -20,7 +20,8 @@
   未改动的上游 aarch64 libretro 核心，不在默认构建中重编这些第三方成品。
 - `build/build-rootfs.sh` / `build/assemble-rootfs.sh` / `build/make-sdcard-image.sh`：
   从固定包源构建最小 arm64 rootfs，装配 A20 产物并生成 16 GiB 镜像。构建 rootfs 时至少提供
-  `A20_AUTHORIZED_KEYS_FILE` 或 `A20_ROOT_PASSWORD_HASH_FILE`，避免生成无法登录的镜像。
+  `A20_AUTHORIZED_KEYS_FILE` 或 `A20_ROOT_PASSWORD_HASH_FILE`，避免生成无法登录的镜像；
+  `assemble-rootfs.sh` 打包前会自动运行 `tests/verify-runtime-deps.sh` 检查 A20 ELF 缺库。
 - `build/write-sdcard.sh`：面向 16 GB 以上空白 TF 的直接写卡工具；默认 dry-run，`--apply` 才分区/格式化，
   在大容量卡上建立与板端同形的 `/roms` + rootfs 布局（128 GB 默认约 87 GiB + 32 GiB）。
 - `build/init-submodules.sh`：检出所有顶层子模块，以及 Flycast、PPSSPP 和 Wiliwili 必要嵌套依赖。
