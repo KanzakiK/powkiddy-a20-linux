@@ -4,6 +4,10 @@ set -u
 DRIVER=/sys/bus/platform/drivers/meson-gx-mmc
 DEVICE=ffe03000.mmc
 
+# Let the boot-time mmc0/SDIO and brcmfmac probe settle before touching the
+# host.  Unbinding during brcmfmac's async probe can oops its detach path.
+sleep 25
+
 i=1
 while [ "$i" -le 6 ]; do
     if [ -d /sys/class/net/wlan0 ]; then

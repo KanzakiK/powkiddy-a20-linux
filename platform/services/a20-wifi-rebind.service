@@ -7,7 +7,7 @@ ConditionPathExists=/sys/bus/platform/drivers/meson-gx-mmc
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/a20-wifi-rebind
-TimeoutStartSec=60
+TimeoutStartSec=120
 RemainAfterExit=yes
 
 [Install]
