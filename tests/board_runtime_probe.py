@@ -59,6 +59,7 @@ FILE_PATHS = (
     "/home/lordos/.config/retroarch/retroarch.cfg",
     "/home/lordos/.config/retroarch/autoconfig/Microsoft X-Box 360 pad.cfg",
     "/etc/a20-retroarch/autoconfig/Microsoft X-Box 360 pad.cfg",
+    "/etc/a20-locale.conf",
     "/etc/locale.conf",
     "/etc/default/locale",
     "/home/lordos/.config/lordos/settings.json",
@@ -72,6 +73,8 @@ FILE_PATHS = (
     "/home/lordos/ES-DE/custom_systems/es_systems.xml",
     "/home/lordos/ES-DE/settings/es_settings.xml",
     "/opt/a20/es-de/resources/systems/linux/es_find_rules.xml",
+    "/usr/local/sbin/a20-locale",
+    "/usr/local/bin/a20-locale-switch",
 )
 
 COMMANDS = (
@@ -83,6 +86,20 @@ COMMANDS = (
     "cage",
     "wiliwili",
     "retroarch",
+    "a20-locale",
+    "a20-locale-switch",
+)
+
+DEVELOPMENT_RESIDUE_PATHS = (
+    "/root/.bash_history",
+    "/root/.cache",
+    "/root/codecs",
+    "/root/dtbwork",
+    "/root/k618src",
+    "/home/lordos/.bash_history",
+    "/home/lordos/.cache",
+    "/tmp/a20-build",
+    "/var/backups/a20",
 )
 
 SYSTEMD_UNITS = (
@@ -187,6 +204,29 @@ def file_info(raw_path: str) -> dict[str, object]:
     elif kind == "file":
         result["sha256"] = sha256_file(path)
     return result
+
+
+def path_presence(raw_path: str) -> dict[str, object]:
+    path = pathlib.Path(raw_path)
+    try:
+        info = path.lstat()
+    except OSError:
+        return {"path": raw_path, "exists": False}
+    mode = info.st_mode
+    if stat.S_ISLNK(mode):
+        kind = "symlink"
+    elif stat.S_ISDIR(mode):
+        kind = "directory"
+    elif stat.S_ISREG(mode):
+        kind = "file"
+    else:
+        kind = "other"
+    return {
+        "path": raw_path,
+        "exists": True,
+        "kind": kind,
+        "size": info.st_size,
+    }
 
 
 def parse_config_text(text: str) -> dict[str, str]:
@@ -659,6 +699,10 @@ def main() -> int:
         },
         "packages": package_versions(),
         "runtime_state": runtime_state_files(),
+        "development_residue": {
+            path: path_presence(path)
+            for path in DEVELOPMENT_RESIDUE_PATHS
+        },
     }
     json.dump(report, sys.stdout, ensure_ascii=False, indent=2, sort_keys=True)
     sys.stdout.write("\n")

@@ -9,7 +9,7 @@
 - rootfs 清单和服务静态检查
 - A20 运行时 ELF 动态库闭包检查（`verify-runtime-deps.sh`）
 - A20 实机运行契约只读取证（`capture_board_runtime.py` /
-  `board_runtime_probe.py`）
+  `board_runtime_probe.py`）与离线自动断言/分类（`audit_runtime_contract.py`）
 - A20 统一界面语言状态与各组件离线往返测试（`test_a20_locale.py`）
 - supervisor 安全语言切换顺序和用户侧 socket 协议测试
   （`test_supervisor_locale.py`，POSIX）
