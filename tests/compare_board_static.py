@@ -10,9 +10,14 @@ import os
 import pathlib
 import subprocess
 
+SSH_KEY = os.environ.get(
+    "A20_SSH_KEY",
+    str(pathlib.Path.home() / ".ssh" / "id_ed25519"),
+)
+SSH_HOST = os.environ.get("A20_SSH_HOST", "root@192.168.42.1")
 SSH = [
     "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6",
-    "-i", r"C:\Users\liufe\.ssh\id_ed25519", "root@192.168.42.1",
+    "-i", SSH_KEY, SSH_HOST,
 ]
 KNOWN_HOSTS = os.environ.get("A20_KNOWN_HOSTS")
 if KNOWN_HOSTS:

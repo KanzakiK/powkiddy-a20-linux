@@ -72,7 +72,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--candidate-boot",
-        default="/home/liufe/.cache/a20-build-release/out/boot",
+        default="out/boot",
     )
     parser.add_argument(
         "--report",

@@ -24,7 +24,7 @@
 #   a20-usb-mode status
 # host requires --force when the current session rides usb0 (SSH_CONNECTION peer
 # routes via usb0, or default route via usb0 under SSH): the switch drops the
-# USB link. WiFi SSH (192.168.50.227) is the intended lifeline.
+# USB link. Verify an independent Wi-Fi SSH lifeline first.
 #
 # Install target (construction task): /usr/local/sbin/a20-usb-mode
 # Failure handling: EXIT trap - any nonzero exit while a switch is in flight
@@ -223,7 +223,7 @@ cmd_host() {
         return 0
     fi
     if ssh_rides_usb0 && [ "$FORCE" -ne 1 ]; then
-        die "current session rides usb0 - switching to host drops the USB link and you will lose this session. Re-run with --force if intended; verify WiFi SSH (192.168.50.227) is reachable first."
+        die "current session rides usb0 - switching to host drops the USB link and you will lose this session. Re-run with --force if intended; verify an independent Wi-Fi SSH lifeline first."
     fi
     SWITCHING=1
     local bound st tries r v
