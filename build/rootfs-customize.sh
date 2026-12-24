@@ -122,6 +122,10 @@ for file in "$REPO_ROOT"/platform/wrappers/*; do
     esac
     install -m 0755 "$file" "$TARGET/usr/local/bin/$name"
 done
+# ES-DE resolves the generic "retroarch" command through PATH. Keep the
+# /usr/local entry ahead of Debian's /usr/bin/retroarch so every frontend
+# launch traverses the A20 wrapper and its appendconfig layers.
+ln -sfn /usr/local/bin/a20-retroarch "$TARGET/usr/local/bin/retroarch"
 for file in "$REPO_ROOT"/platform/services/*.service; do
     install -m 0644 "$file" "$TARGET/etc/systemd/system/${file##*/}"
 done

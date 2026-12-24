@@ -57,6 +57,8 @@ for path in \
     /etc/apt/apt.conf.d/99a20-fast-indexes.conf \
     /opt/a20/es-de/LICENSE \
     /opt/a20/es-de/licenses/ICU \
+    /usr/share/libretro/assets/rgui/font/bitmap10x10_chn.bin \
+    /usr/share/libretro/assets/rgui/font/bitmap10x10_eng.bin \
     /etc/environment \
     /etc/locale.conf \
     /etc/securetty \
@@ -128,6 +130,46 @@ grep -q '^joypad_autoconfig_dir = "/home/lordos/.config/retroarch/autoconfig"$' 
 grep -q '^core_info_cache_enable = "false"$' \
     "$ROOTFS_DIR/etc/a20-retroarch.cfg" || {
     printf 'RetroArch core-info cache must be disabled for the read-only system tree\n' >&2
+    exit 1
+}
+grep -qx 'menu_driver = "rgui"' \
+    "$ROOTFS_DIR/etc/a20-retroarch.cfg" || {
+    printf 'RetroArch managed menu driver must remain RGUI\n' >&2
+    exit 1
+}
+grep -qx 'user_language = "12"' \
+    "$ROOTFS_DIR/etc/a20-retroarch.cfg" || {
+    printf 'RetroArch managed language must remain Simplified Chinese\n' >&2
+    exit 1
+}
+grep -qx 'assets_directory = "/usr/share/libretro/assets"' \
+    "$ROOTFS_DIR/etc/a20-retroarch.cfg" || {
+    printf 'RetroArch must resolve RGUI assets from the managed system tree\n' >&2
+    exit 1
+}
+
+[ -L "$ROOTFS_DIR/usr/local/bin/retroarch" ] || {
+    printf 'missing RetroArch frontend entry: /usr/local/bin/retroarch\n' >&2
+    exit 1
+}
+retroarch_link=$(readlink "$ROOTFS_DIR/usr/local/bin/retroarch")
+[ "$retroarch_link" = "/usr/local/bin/a20-retroarch" ] || {
+    printf 'unexpected RetroArch entry target: %s\n' "$retroarch_link" >&2
+    exit 1
+}
+retroarch_command=$(chroot "$ROOTFS_DIR" env \
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    /bin/sh -c 'command -v retroarch')
+[ "$retroarch_command" = "/usr/local/bin/retroarch" ] || {
+    printf 'unexpected retroarch PATH resolution: %s\n' \
+        "$retroarch_command" >&2
+    exit 1
+}
+retroarch_target=$(chroot "$ROOTFS_DIR" readlink -f \
+    /usr/local/bin/retroarch)
+[ "$retroarch_target" = "/usr/local/bin/a20-retroarch" ] || {
+    printf 'unexpected retroarch wrapper resolution: %s\n' \
+        "$retroarch_target" >&2
     exit 1
 }
 
@@ -265,6 +307,7 @@ for file in \
     /usr/local/sbin/a20-gamepad-std.py \
     /usr/local/bin/a20-es-de \
     /usr/local/bin/a20-retroarch \
+    /opt/a20/retroarch-gles3/bin/retroarch \
     /usr/local/bin/a20-flycast \
     /usr/local/bin/a20-ppsspp \
     /usr/local/sbin/a20-wifi-rebind
