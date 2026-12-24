@@ -31,6 +31,19 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("personal-id", re.compile(r"\b264088719\b")),
 )
 
+ACCEPTED_PUBLIC_METADATA: tuple[tuple[str, str, str], ...] = (
+    (
+        "build/build-linux.sh",
+        "personal-username",
+        "KBUILD_BUILD_USER=liufe",
+    ),
+    (
+        "build/build-linux.sh",
+        "private-hostname",
+        "KBUILD_BUILD_HOST=Z7000",
+    ),
+)
+
 
 def run(argv: list[str], cwd: pathlib.Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
@@ -64,6 +77,25 @@ def scan_line(
                 }
             )
     return findings
+
+
+def split_accepted_metadata(
+    findings: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    accepted: list[dict[str, Any]] = []
+    remaining: list[dict[str, Any]] = []
+    for finding in findings:
+        if any(
+            finding["source"] == "superproject"
+            and finding["path"] == path
+            and finding["kind"] == kind
+            and expected in finding["text"]
+            for path, kind, expected in ACCEPTED_PUBLIC_METADATA
+        ):
+            accepted.append(finding)
+        else:
+            remaining.append(finding)
+    return remaining, accepted
 
 
 def private_components(root: pathlib.Path) -> list[dict[str, str]]:
@@ -206,7 +238,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     root = args.root.resolve()
-    findings, errors = scan_superproject(root)
+    super_findings, errors = scan_superproject(root)
+    findings, accepted_metadata = split_accepted_metadata(super_findings)
+    for item in accepted_metadata:
+        item["reason"] = "required for byte-reproducible kernel build"
     authors: list[dict[str, str]] = []
     components = private_components(root)
     for component in components:
@@ -225,6 +260,8 @@ def main(argv: list[str] | None = None) -> int:
         "components": components,
         "finding_count": len(findings),
         "findings": findings,
+        "accepted_metadata_count": len(accepted_metadata),
+        "accepted_metadata": accepted_metadata,
         "commit_author_count": len(authors),
         "non_noreply_author_count": len(external_authors),
         "non_noreply_authors": sorted(
@@ -246,6 +283,7 @@ def main(argv: list[str] | None = None) -> int:
         args.output.write_text(rendered + "\n", encoding="utf-8")
     print(
         f"public exposure audit: findings={len(findings)} "
+        f"accepted_metadata={len(accepted_metadata)} "
         f"components={len(components)} "
         f"non_noreply_authors={len(report['non_noreply_authors'])} "
         f"errors={len(errors)}"

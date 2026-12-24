@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from audit_public_exposure import scan_line
+from audit_public_exposure import scan_line, split_accepted_metadata
 
 
 class PublicExposureAuditTests(unittest.TestCase):
@@ -40,6 +40,22 @@ class PublicExposureAuditTests(unittest.TestCase):
             scan_line("test", "README.md", 1, "A20 runtime rootfs"),
             [],
         )
+
+    def test_reproducible_kernel_metadata_is_accepted(self) -> None:
+        findings = scan_line(
+            "superproject",
+            "build/build-linux.sh",
+            29,
+            "    KBUILD_BUILD_USER=liufe \\",
+        ) + scan_line(
+            "superproject",
+            "build/build-linux.sh",
+            30,
+            "    KBUILD_BUILD_HOST=Z7000 \\",
+        )
+        remaining, accepted = split_accepted_metadata(findings)
+        self.assertEqual(remaining, [])
+        self.assertEqual(len(accepted), 2)
 
 
 if __name__ == "__main__":
