@@ -104,6 +104,12 @@ install -m 0755 "$ARTIFACT_ROOT/usr/local/bin/a20-power-overlay" \
 rm -rf -- "$ROOTFS_DIR/opt/a20"
 mkdir -p "$ROOTFS_DIR/opt/a20"
 cp -a "$ARTIFACT_ROOT/opt/a20/." "$ROOTFS_DIR/opt/a20/"
+for license_item in LICENSE licenses; do
+    if [ -e "$REPO_ROOT/components/es-de/$license_item" ]; then
+        cp -a "$REPO_ROOT/components/es-de/$license_item" \
+            "$ROOTFS_DIR/opt/a20/es-de/"
+    fi
+done
 find "$ROOTFS_DIR/opt/a20" -type d -exec chmod 0755 {} +
 find "$ROOTFS_DIR/opt/a20" -type f -exec chmod 0644 {} +
 chmod 0755 \

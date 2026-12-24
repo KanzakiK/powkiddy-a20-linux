@@ -55,6 +55,8 @@ for path in \
     /etc/systemd/system.conf \
     /etc/timezone \
     /etc/apt/apt.conf.d/99a20-fast-indexes.conf \
+    /opt/a20/es-de/LICENSE \
+    /opt/a20/es-de/licenses/ICU \
     /etc/environment \
     /etc/locale.conf \
     /etc/securetty \
