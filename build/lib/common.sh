@@ -110,8 +110,21 @@ run_chroot() {
     original_link=$(readlink "$rootfs/etc/resolv.conf" 2>/dev/null || true)
     replaced_link=0
     if [ -L "$rootfs/etc/resolv.conf" ]; then
+        resolv_source=
+        for candidate in \
+            /etc/resolv.conf \
+            /run/systemd/resolve/resolv.conf \
+            /run/systemd/resolve/stub-resolv.conf
+        do
+            if [ -r "$candidate" ] && [ -s "$candidate" ]; then
+                resolv_source=$candidate
+                break
+            fi
+        done
+        [ -n "$resolv_source" ] ||
+            die "no usable host resolv.conf for chroot network access"
         rm -f -- "$rootfs/etc/resolv.conf"
-        cp -L /etc/resolv.conf "$rootfs/etc/resolv.conf"
+        cp -L -- "$resolv_source" "$rootfs/etc/resolv.conf"
         replaced_link=1
     fi
 

@@ -29,3 +29,5 @@
 - 端到端构建和原厂 Android + 空白 TF 的完整操作顺序见 `docs/repository/完整重建流程.md`。
 - 所有构建使用 `git archive HEAD` 解出干净源树到 WSL 原生 `$HOME/.cache/a20-build`，不修改子模块；
   产物集中写入被忽略的 `out/`。Linux 构建默认产出完整 `Image + modules` 和 `Module.symvers`。
+- `run_chroot` 对 WSL 悬空 `/etc/resolv.conf` 自动回退到 `/run/systemd/resolve/resolv.conf`，
+  临时替换后恢复 rootfs 的 systemd 符号链接。
