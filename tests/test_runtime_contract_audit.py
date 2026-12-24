@@ -42,7 +42,19 @@ def valid_report() -> dict:
                 "exists": True
             },
             "/etc/a20-locale.conf": {"exists": True},
+            "/home/lordos": {
+                "exists": True,
+                "kind": "directory",
+                "mode": "0o700",
+                "uid": 1000,
+                "gid": 1000,
+            },
         },
+        "a20_state": (
+            "video compositor=cage route=handheld failed=0 error=''\n"
+            "ui state=ACTIVE frontend=es cage=True es_ready=True "
+            "error=''"
+        ),
         "retroarch": {
             "effective_sw_gl": {
                 "values": {
@@ -187,6 +199,49 @@ class RuntimeContractAuditTests(unittest.TestCase):
             "candidate.no_development_residue",
             {item["name"] for item in candidate["violations"]},
         )
+
+    def test_runtime_caches_are_not_development_residue(self) -> None:
+        report = valid_report()
+        report["development_residue"] = {
+            "/root/.cache": {
+                "exists": True,
+                "kind": "directory",
+                "size": 4096,
+            },
+            "/home/lordos/.cache": {
+                "exists": True,
+                "kind": "directory",
+                "size": 4096,
+            },
+        }
+        audit = audit_report(report, mode="candidate")
+        self.assertEqual(audit["status"], "pass", audit["violations"])
+        self.assertEqual(audit["summary"]["development_residue_present"], 0)
+
+    def test_candidate_rejects_lordos_home_owned_by_root(self) -> None:
+        report = valid_report()
+        report["file_info"]["/home/lordos"]["uid"] = 0
+        report["file_info"]["/home/lordos"]["gid"] = 0
+        audit = audit_report(report, mode="candidate")
+        self.assertEqual(audit["status"], "fail")
+        self.assertIn(
+            "candidate.home_lordos.owner",
+            {item["name"] for item in audit["violations"]},
+        )
+
+    def test_candidate_rejects_es_fallback_to_lordos(self) -> None:
+        report = valid_report()
+        report["a20_state"] = (
+            "video compositor=cage failed=0 error=''\n"
+            "ui state=ACTIVE frontend=lordos cage=False es_ready=False "
+            "error='fell back'"
+        )
+        audit = audit_report(report, mode="candidate")
+        self.assertEqual(audit["status"], "fail")
+        names = {item["name"] for item in audit["violations"]}
+        self.assertIn("candidate.default_frontend", names)
+        self.assertIn("candidate.cage_ready", names)
+        self.assertIn("candidate.es_ready", names)
 
 
 if __name__ == "__main__":

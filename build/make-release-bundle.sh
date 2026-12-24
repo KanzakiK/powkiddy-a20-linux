@@ -96,7 +96,7 @@ PY
 
 log "archiving sanitized runtime rootfs"
 tar --sparse --numeric-owner --xattrs --xattrs-include='*' --acls \
-    --sort=name --mtime="@$RELEASE_EPOCH" --owner=0 --group=0 \
+    --sort=name --mtime="@$RELEASE_EPOCH" \
     --exclude='./var/cache/apt/archives/*.deb' \
     -I "zstd -T0 -$ZSTD_LEVEL" \
     -C "$SANITIZED_ROOTFS" -cf "$BUNDLE/rootfs.tar.zst" .

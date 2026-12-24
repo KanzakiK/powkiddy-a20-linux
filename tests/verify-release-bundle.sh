@@ -57,6 +57,8 @@ grep -q "$(printf '\t')" "$bundle/metadata/COMPONENTS.txt" ||
 if [ "$DEEP" = "--deep" ]; then
     list="$tmp/rootfs.list"
     tar -I zstd -tf "$bundle/rootfs.tar.zst" > "$list"
+    verbose="$tmp/rootfs.verbose"
+    tar -I zstd --numeric-owner -tvf "$bundle/rootfs.tar.zst" > "$verbose"
     for path in \
         ./a20-use-systemd \
         ./etc/a20-locale.conf \
@@ -70,6 +72,10 @@ if [ "$DEEP" = "--deep" ]; then
         grep -F './usr/local/bin/retroarch -> /usr/local/bin/a20-retroarch' \
         >/dev/null ||
         die "rootfs RetroArch entry link is missing or wrong"
+    awk '$1 ~ /^d/ && $2 == "1000/1000" &&
+         $NF ~ /^\.\/home\/lordos\/?$/ { found = 1 }
+         END { exit !found }' "$verbose" ||
+        die "rootfs lost lordos ownership on /home/lordos"
     if grep -E '^\./(root/\.ssh/authorized_keys|home/lordos/\.ssh/authorized_keys|etc/ssh/ssh_host_|etc/machine-id|var/lib/dbus/machine-id|home/lordos/\.cache)' "$list" >/dev/null; then
         die "rootfs archive contains unsanitized credentials or machine state"
     fi

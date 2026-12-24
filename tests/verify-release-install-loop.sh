@@ -54,6 +54,10 @@ done
 [ "$(readlink "$WORK/mnt2/usr/local/bin/retroarch")" = \
   "/usr/local/bin/a20-retroarch" ]
 [ "$(chroot "$WORK/mnt2" /usr/local/sbin/a20-locale status)" = "zh-CN" ]
+[ "$(stat -c '%u:%g' "$WORK/mnt2/home/lordos")" = "1000:1000" ] ||
+    die "installed /home/lordos is not owned by lordos"
+[ "$(stat -c '%a' "$WORK/mnt2/home/lordos")" = "700" ] ||
+    die "installed /home/lordos mode is not 0700"
 
 root_hash=$(awk -F: '$1 == "root" { print $2 }' "$WORK/mnt2/etc/shadow")
 lordos_hash=$(awk -F: '$1 == "lordos" { print $2 }' \

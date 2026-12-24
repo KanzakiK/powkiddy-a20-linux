@@ -28,12 +28,10 @@ USER_STATE_FILES = (
 
 DEVELOPMENT_RESIDUE_PATHS = (
     "/root/.bash_history",
-    "/root/.cache",
     "/root/codecs",
     "/root/dtbwork",
     "/root/k618src",
     "/home/lordos/.bash_history",
-    "/home/lordos/.cache",
     "/tmp/a20-build",
     "/var/backups/a20",
 )
@@ -110,6 +108,8 @@ def _residue_findings(report: dict[str, Any]) -> dict[str, Any]:
     probed = isinstance(captured, dict)
     if probed:
         for path, info in sorted(captured.items()):
+            if path not in DEVELOPMENT_RESIDUE_PATHS:
+                continue
             if isinstance(info, dict) and info.get("exists"):
                 present.append(
                     {
@@ -387,8 +387,46 @@ def audit_report(
 
     candidate_checks: list[dict[str, Any]] = []
     if strict:
+        home_info = _file(report, "/home/lordos")
+        home_owner = f"{home_info.get('uid')}:{home_info.get('gid')}"
+        a20_state = str(report.get("a20_state", ""))
         candidate_checks.extend(
             [
+                _check(
+                    "candidate.home_lordos.owner",
+                    "1000:1000",
+                    home_owner,
+                    home_owner == "1000:1000",
+                    category="candidate_contract",
+                ),
+                _check(
+                    "candidate.home_lordos.mode",
+                    "0o700",
+                    home_info.get("mode"),
+                    home_info.get("mode") == "0o700",
+                    category="candidate_contract",
+                ),
+                _check(
+                    "candidate.default_frontend",
+                    "frontend=es",
+                    a20_state,
+                    "frontend=es" in a20_state,
+                    category="candidate_contract",
+                ),
+                _check(
+                    "candidate.cage_ready",
+                    "cage=True",
+                    a20_state,
+                    "cage=True" in a20_state,
+                    category="candidate_contract",
+                ),
+                _check(
+                    "candidate.es_ready",
+                    "es_ready=True",
+                    a20_state,
+                    "es_ready=True" in a20_state,
+                    category="candidate_contract",
+                ),
                 _check(
                     "candidate.locale.zh_CN.utf8",
                     "available",

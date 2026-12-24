@@ -59,6 +59,9 @@ FILE_PATHS = (
     "/home/lordos/.config/retroarch/retroarch.cfg",
     "/home/lordos/.config/retroarch/autoconfig/Microsoft X-Box 360 pad.cfg",
     "/etc/a20-retroarch/autoconfig/Microsoft X-Box 360 pad.cfg",
+    "/home/lordos",
+    "/home/lordos/.config",
+    "/home/lordos/ES-DE",
     "/etc/a20-locale.conf",
     "/etc/locale.conf",
     "/etc/default/locale",
@@ -92,12 +95,10 @@ COMMANDS = (
 
 DEVELOPMENT_RESIDUE_PATHS = (
     "/root/.bash_history",
-    "/root/.cache",
     "/root/codecs",
     "/root/dtbwork",
     "/root/k618src",
     "/home/lordos/.bash_history",
-    "/home/lordos/.cache",
     "/tmp/a20-build",
     "/var/backups/a20",
 )
