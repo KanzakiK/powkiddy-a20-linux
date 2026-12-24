@@ -10,7 +10,8 @@
 - A20 运行时 ELF 动态库闭包检查（`verify-runtime-deps.sh`）
 - A20 实机运行契约只读取证（`capture_board_runtime.py` /
   `board_runtime_probe.py`）
-- rootfs-to-rootfs 静态基线对比（`compare_rootfs_static.py`）
+- rootfs-to-rootfs 静态基线对比（`compare_rootfs_static.py`，包含普通文件、
+  符号链接类型与链接目标）
 - 输出产物清单完整性检查
 
 热重启、冷启动、显示和音频验收继续在实体 A20 上按项目启动门禁执行。

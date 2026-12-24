@@ -51,18 +51,22 @@ def parse_kv_lines(text: str) -> dict[str, str]:
     return result
 
 
-def list_files(cmd: str) -> dict[str, tuple[str, int, str, str, str]]:
+def list_files(cmd: str) -> dict[str, tuple[str, int, str, str, str, str]]:
     result = {}
     for line in cmd.splitlines():
         parts = line.split("\t")
-        if len(parts) == 5:
-            path, size, mode, owner, group = parts
-            kind = "f"
+        if len(parts) == 7:
+            path, kind, size, mode, owner, group, target = parts
         elif len(parts) == 6:
             path, kind, size, mode, owner, group = parts
+            target = ""
+        elif len(parts) == 5:
+            path, size, mode, owner, group = parts
+            kind = "f"
+            target = ""
         else:
             continue
-        result[path] = (kind, int(size), mode, owner, group)
+        result[path] = (kind, int(size), mode, owner, group, target)
     return result
 
 
@@ -205,7 +209,8 @@ def main() -> int:
 
     # /etc manifest and content hashes
     find_cmd = (
-        "cd {root}/etc && find . -type f -printf '%P\\t%s\\t%m\\t%U\\t%G\\n' | sort"
+        "cd {root}/etc && find . \\( -type f -o -type l \\) "
+        "-printf '%P\\t%y\\t%s\\t%m\\t%U\\t%G\\t%l\\n' | sort"
     )
     hash_cmd = (
         "cd {root}/etc && find . -type f -print0 | sort -z | xargs -0 sha256sum"
@@ -224,12 +229,39 @@ def main() -> int:
 
     # /usr/local and selected system/home trees (path + metadata + hashes)
     trees = {
-        "usr_local_manifest": "cd {root}/usr/local && find . -type f -printf '%P\\t%s\\t%m\\t%U\\t%G\\n' | sort",
-        "usr_lib_systemd": "cd {root}/usr/lib/systemd/system && find . -type f -printf '%P\\t%s\\t%m\\t%U\\t%G\\n' | sort",
-        "usr_lib_armbian": "cd {root}/usr/lib/armbian && find . -type f -printf '%P\\t%s\\t%m\\t%U\\t%G\\n' | sort",
-        "home_selected": "cd {root}/home/lordos && find .config/wiliwili .config/flycast .config/retroarch/config .config/lordos .local/share/applications .local/bin Desktop ES-DE/custom_systems ES-DE/settings ES-DE/a20-switch -type f -printf '%p\\t%s\\t%m\\t%U\\t%G\\n' 2>/dev/null | sort",
-        "opt": "cd {root}/opt && find . -maxdepth 4 -type f -printf '%P\\t%s\\t%m\\t%U\\t%G\\n' | sort",
-        "firmware_brcm": "cd {root}/usr/lib/firmware/brcm && find . \\( -type f -o -type l \\) -printf '%P\\t%y\\t%s\\t%m\\t%U\\t%G\\n' 2>/dev/null | sort",
+        "usr_local_manifest": (
+            "cd {root}/usr/local && find . \\( -type f -o -type l \\) "
+            "-printf '%P\\t%y\\t%s\\t%m\\t%U\\t%G\\t%l\\n' | sort"
+        ),
+        "usr_lib_systemd": (
+            "cd {root}/usr/lib/systemd/system && "
+            "find . \\( -type f -o -type l \\) "
+            "-printf '%P\\t%y\\t%s\\t%m\\t%U\\t%G\\t%l\\n' | sort"
+        ),
+        "usr_lib_armbian": (
+            "cd {root}/usr/lib/armbian && "
+            "find . \\( -type f -o -type l \\) "
+            "-printf '%P\\t%y\\t%s\\t%m\\t%U\\t%G\\t%l\\n' | sort"
+        ),
+        "home_selected": (
+            "cd {root}/home/lordos && find .config/wiliwili .config/flycast "
+            ".config/retroarch/config .config/lordos "
+            ".local/share/applications .local/bin Desktop "
+            "ES-DE/custom_systems ES-DE/settings ES-DE/a20-switch "
+            "\\( -type f -o -type l \\) "
+            "-printf '%p\\t%y\\t%s\\t%m\\t%U\\t%G\\t%l\\n' "
+            "2>/dev/null | sort"
+        ),
+        "opt": (
+            "cd {root}/opt && find . -maxdepth 4 \\( -type f -o -type l \\) "
+            "-printf '%P\\t%y\\t%s\\t%m\\t%U\\t%G\\t%l\\n' | sort"
+        ),
+        "firmware_brcm": (
+            "cd {root}/usr/lib/firmware/brcm && "
+            "find . \\( -type f -o -type l \\) "
+            "-printf '%P\\t%y\\t%s\\t%m\\t%U\\t%G\\t%l\\n' "
+            "2>/dev/null | sort"
+        ),
     }
     tree_report = {}
     for name, cmd in trees.items():

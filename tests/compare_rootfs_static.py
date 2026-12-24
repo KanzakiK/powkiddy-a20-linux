@@ -159,8 +159,8 @@ def main() -> int:
     }
 
     manifest_cmd = (
-        "cd {root} && find . -type f -printf '%P\\t%s\\t%m\\t%U\\t%G\\n' "
-        "| sort"
+        "cd {root} && find . \\( -type f -o -type l \\) "
+        "-printf '%P\\t%y\\t%s\\t%m\\t%U\\t%G\\t%l\\n' | sort"
     )
     hash_cmd = (
         "cd {root} && find . -type f -print0 "
