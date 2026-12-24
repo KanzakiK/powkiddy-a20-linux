@@ -1,14 +1,11 @@
 [Unit]
 Description=A20 SDIO Wi-Fi first-probe recovery
 After=systemd-udevd.service local-fs.target
-Before=NetworkManager.service
 ConditionPathExists=/sys/bus/platform/drivers/meson-gx-mmc
 
 [Service]
-Type=oneshot
+Type=simple
 ExecStart=/usr/local/sbin/a20-wifi-rebind
-TimeoutStartSec=120
-RemainAfterExit=yes
 
 [Install]
 WantedBy=multi-user.target

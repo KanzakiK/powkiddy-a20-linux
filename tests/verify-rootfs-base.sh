@@ -106,6 +106,16 @@ grep -q '<bool name="ParseGamelistOnly" value="false" />' \
     printf 'ES-DE is not configured to scan ROM directories on a fresh image\n' >&2
     exit 1
 }
+grep -qx 'Type=simple' \
+    "$ROOTFS_DIR/etc/systemd/system/a20-wifi-rebind.service" || {
+    printf 'Wi-Fi recovery service must not block the boot transaction\n' >&2
+    exit 1
+}
+if grep -q '^Before=NetworkManager.service$' \
+    "$ROOTFS_DIR/etc/systemd/system/a20-wifi-rebind.service"; then
+    printf 'Wi-Fi recovery service must not delay NetworkManager\n' >&2
+    exit 1
+fi
 
 for core in \
     "Beetle PCE Fast/Beetle PCE Fast.opt" \
