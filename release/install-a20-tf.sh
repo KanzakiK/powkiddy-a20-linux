@@ -20,6 +20,7 @@ Options:
   --target DEVICE              unmounted target TF card block device
   --root-gb N                  ext4 rootfs size on larger cards (default: 32)
   --bundle-dir DIR             extracted release directory (default: script dir)
+  --work-dir DIR               disk-backed scratch directory (default: /var/tmp)
   --language CODE              initial interface language: zh-CN or en-US (default: zh-CN)
   --ssh-key FILE               public key installed for root and lordos
   --root-password-hash-file F  crypt(3) root password hash
@@ -35,6 +36,7 @@ EOF
 TARGET=
 ROOT_GB=32
 BUNDLE_DIR=$SCRIPT_DIR
+WORK_PARENT=/var/tmp
 LANGUAGE=zh-CN
 SSH_KEY=
 ROOT_HASH=
@@ -55,6 +57,11 @@ while [ "$#" -gt 0 ]; do
         --bundle-dir)
             [ "$#" -ge 2 ] || die "--bundle-dir needs a directory"
             BUNDLE_DIR=$2
+            shift 2
+            ;;
+        --work-dir)
+            [ "$#" -ge 2 ] || die "--work-dir needs a directory"
+            WORK_PARENT=$2
             shift 2
             ;;
         --language)
@@ -101,6 +108,7 @@ case "$LANGUAGE" in
     *) die "unsupported language: $LANGUAGE" ;;
 esac
 [ -b "$TARGET" ] || die "target is not a block device: $TARGET"
+[ -d "$WORK_PARENT" ] || die "scratch directory not found: $WORK_PARENT"
 
 for command in sfdisk mkfs.vfat mcopy mmd mkfs.ext4 e2fsck fsck.vfat \
     zstd tar python3 openssl sha256sum lsblk blockdev partx debugfs
@@ -213,7 +221,16 @@ if [ "$APPLY" -ne 1 ]; then
     exit 0
 fi
 
-WORK_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/a20-rootfs.XXXXXX")
+ROOTFS_SOURCE_MB=$(sed -n 's/^rootfs_source_mb=//p' "$BUNDLE_DIR/manifest.txt" |
+    head -n 1)
+case "$ROOTFS_SOURCE_MB" in
+    ''|*[!0-9]*) die "manifest has no valid rootfs_source_mb" ;;
+esac
+AVAILABLE_MB=$(df -Pm "$WORK_PARENT" | awk 'NR == 2 { print $4 }')
+[ "$AVAILABLE_MB" -ge $((ROOTFS_SOURCE_MB + 1024)) ] ||
+    die "insufficient scratch space in $WORK_PARENT: ${AVAILABLE_MB} MiB available, need $((ROOTFS_SOURCE_MB + 1024)) MiB"
+
+WORK_ROOT=$(mktemp -d "$WORK_PARENT/a20-rootfs.XXXXXX")
 cleanup() {
     rm -rf -- "$WORK_ROOT"
 }

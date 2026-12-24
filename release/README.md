@@ -12,6 +12,8 @@ build is required.
 - A blank TF card of at least 16 GB nominal capacity (about 14 GiB usable).
 - A Linux or WSL host with `sfdisk`, `mkfs.vfat`, `mtools`, `e2fsprogs`, `zstd`, `tar`,
   `python3`, `openssl`, and standard coreutils.
+- About 8 GiB of disk-backed scratch space (default `/var/tmp`; override with
+  `--work-dir DIR`). Do not point this at a small tmpfs.
 - Root privileges for the TF card device.
 
 ### Install On A Blank TF Card
@@ -98,6 +100,8 @@ Android 分区镜像。用户不需要安装交叉编译器，也不需要从源
 - 一张至少 16 GB 标称容量的空白 TF 卡（实际可用约 14 GiB 以上）。
 - Linux 或 WSL 主机，并安装 `sfdisk`、`mkfs.vfat`、`mtools`、`e2fsprogs`、`zstd`、
   `tar`、`python3`、`openssl` 和标准 coreutils。
+- 约 8 GiB 的磁盘临时空间。默认使用 `/var/tmp`，可用 `--work-dir DIR` 指定；
+  不要把临时目录放在容量较小的 tmpfs 上。
 - 对目标 TF 卡块设备具有 root 权限。
 
 ### 写入空白 TF 卡
