@@ -63,6 +63,7 @@ if [ "$DEEP" = "--deep" ]; then
         ./a20-use-systemd \
         ./etc/a20-locale.conf \
         ./etc/systemd/system/lordos.service.d/05-a20-on-demand.conf \
+        ./var/lib/systemd/linger/lordos \
         ./usr/local/sbin/a20-locale \
         ./usr/local/bin/a20-locale-switch \
         ./usr/local/sbin/a20-stated

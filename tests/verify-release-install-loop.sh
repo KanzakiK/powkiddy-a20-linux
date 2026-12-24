@@ -60,6 +60,8 @@ done
 grep -qx 'ConditionPathExists=/run/a20/allow-lordos' \
     "$WORK/mnt2/etc/systemd/system/lordos.service.d/05-a20-on-demand.conf" ||
     die "installed rootfs lost the LordOS on-demand condition"
+[ -f "$WORK/mnt2/var/lib/systemd/linger/lordos" ] ||
+    die "installed rootfs lost the lordos linger marker"
 [ "$(stat -c '%u:%g' "$WORK/mnt2/home/lordos")" = "1000:1000" ] ||
     die "installed /home/lordos is not owned by lordos"
 [ "$(stat -c '%a' "$WORK/mnt2/home/lordos")" = "700" ] ||

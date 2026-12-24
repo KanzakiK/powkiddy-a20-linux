@@ -73,6 +73,7 @@ for path in \
     /etc/lordos/session.conf \
     /etc/systemd/logind.conf.d/lordos.conf \
     /etc/systemd/system/lordos.service.d/05-a20-on-demand.conf \
+    /var/lib/systemd/linger/lordos \
     /etc/systemd/sleep.conf.d/00-disable.conf \
     /etc/systemd/zram-generator.conf \
     /etc/default/armbian-tuning-profile \
@@ -345,6 +346,11 @@ lordos_state=$(chroot "$ROOTFS_DIR" systemctl is-enabled lordos.service \
 grep -qx 'ConditionPathExists=/run/a20/allow-lordos' \
     "$ROOTFS_DIR/etc/systemd/system/lordos.service.d/05-a20-on-demand.conf" || {
     printf 'LordOS on-demand condition drop-in is invalid\n' >&2
+    exit 1
+}
+grep -q 'A20_ES_READY_MARKER=/run/user/1000/a20-es-ready' \
+    "$ROOTFS_DIR/usr/local/sbin/a20-cage-es-child" || {
+    printf 'Cage ES child does not use the user-runtime ES marker\n' >&2
     exit 1
 }
 

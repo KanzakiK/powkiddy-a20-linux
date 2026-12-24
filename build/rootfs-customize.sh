@@ -229,6 +229,11 @@ systemctl enable a20-wifi-rebind.service
 systemctl enable NetworkManager.service
 systemctl enable lord-fand.service lord-netperm.service lordos-text-login.service
 systemctl enable upower.service armbian-led-state.service armbian-console-loglevel.service
+# Keep user@1000 and /run/user/1000 alive across SSH sessions; the Cage
+# Wayland socket and the ES ready marker live there.
+mkdir -p /var/lib/systemd/linger
+touch /var/lib/systemd/linger/lordos
+chmod 0644 /var/lib/systemd/linger/lordos
 # LordOS is started on demand by a20-stated. Upstream leaves a
 # multi-user enablement symlink that can race with default ES/DRM startup.
 rm -f /etc/systemd/system/multi-user.target.wants/lordos.service \

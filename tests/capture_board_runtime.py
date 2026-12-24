@@ -42,7 +42,7 @@ def main() -> int:
         type=float,
         default=None,
         help=(
-            "wait before probing; defaults to 30 for candidate and 0 "
+            "wait before probing; defaults to 60 for candidate and 0 "
             "for reference"
         ),
     )
@@ -62,7 +62,7 @@ def main() -> int:
 
     settle = args.settle_seconds
     if settle is None:
-        settle = 30.0 if args.mode == "candidate" else 0.0
+        settle = 60.0 if args.mode == "candidate" else 0.0
     if settle > 0:
         print(f"waiting {settle:.1f}s for startup state to settle")
         time.sleep(settle)
