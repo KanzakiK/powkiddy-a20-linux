@@ -12,6 +12,9 @@
 已提供的入口：
 
 - `build/check-components.sh`：核对所有子仓库锁定提交（A20 子仓库提交或未改动上游提交）。
+- `build/verify-change.py`：按 `git diff` 的改动路径选择最小验证闭包；默认只打印计划，
+  显式 `--run` 才执行。未改动核心只拉预构建件，单个组件只触发对应构建，公共 ABI/工具链锁
+  才会升级为全量构建；未知路径直接拒绝自动通过。
 - `build/build-uboot.sh`：从干净 U-Boot 源码构建并核对 v13 padded MD5。
 - `build/build-linux.sh`：构建内核 Image、模块元数据和活动 DTB。
 - `build/build-kernel-modules.sh`：构建两个 A20 模块与 codec 模块。

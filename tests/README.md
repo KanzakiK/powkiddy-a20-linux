@@ -16,5 +16,6 @@
 - rootfs-to-rootfs 静态基线对比（`compare_rootfs_static.py`，包含普通文件、
   符号链接类型与链接目标）
 - 输出产物清单完整性检查
+- 改动路径到增量构建/验证闭包的映射检查（`test_verification_gates.py`）
 
 热重启、冷启动、显示和音频验收继续在实体 A20 上按项目启动门禁执行。
