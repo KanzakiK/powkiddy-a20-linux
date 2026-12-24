@@ -229,6 +229,10 @@ systemctl enable a20-wifi-rebind.service
 systemctl enable NetworkManager.service
 systemctl enable lord-fand.service lord-netperm.service lordos-text-login.service
 systemctl enable upower.service armbian-led-state.service armbian-console-loglevel.service
+# LordOS is started on demand by a20-stated. Upstream leaves a
+# multi-user enablement symlink that can race with default ES/DRM startup.
+rm -f /etc/systemd/system/multi-user.target.wants/lordos.service \
+      /etc/systemd/system/graphical.target.wants/lordos.service
 systemctl disable e2scrub_reap.service smartmontools.service
 # The initramfs gadget init starts sshd and the A20 console is the DRM/LordOS display.
 systemctl mask getty@tty1.service ssh.service ssh.socket NetworkManager-wait-online.service

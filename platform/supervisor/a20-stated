@@ -51,6 +51,7 @@ ES_READY_MARKER = "/run/user/1000/a20-es-ready"
 ES_SERVICE = "a20-es-de.service"
 CAGE_SERVICE = "a20-cage.service"
 LORDOS_SERVICE = "lordos.service"
+LORDOS_ALLOW_MARKER = "/run/a20/allow-lordos"
 AUDIO_USER_SERVICE = "user@1000.service"
 FRONTENDS = ("es", "lordos")
 ES_COMPOSITOR_PATH = "/etc/a20/es-compositor"
@@ -187,6 +188,17 @@ def write_text(path, value):
         return True
     except OSError:
         return False
+
+
+def set_lordos_allowed(allowed):
+    if allowed:
+        os.makedirs(os.path.dirname(LORDOS_ALLOW_MARKER), exist_ok=True)
+        write_text(LORDOS_ALLOW_MARKER, "1\n")
+        return
+    try:
+        os.unlink(LORDOS_ALLOW_MARKER)
+    except (FileNotFoundError, OSError):
+        pass
 
 
 class FileLock:
@@ -995,6 +1007,7 @@ class A20Stated:
         return False
 
     def stop_lordos_completely(self):
+        set_lordos_allowed(False)
         pids = self.user_compositor_pids()
         if pids:
             log(f"user_session_stop pids={','.join(str(x) for x in pids)}")
@@ -1294,9 +1307,11 @@ class A20Stated:
         return ok, err
 
     def start_lordos(self):
+        set_lordos_allowed(True)
         run_command(["systemctl", "reset-failed", LORDOS_SERVICE])
         rc, output = run_command(["systemctl", "start", LORDOS_SERVICE])
         if rc != 0 or not self.wait_service_state(True):
+            set_lordos_allowed(False)
             return False, output or "start LordOS failed"
         return True, ""
 

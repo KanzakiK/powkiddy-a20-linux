@@ -10,6 +10,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import time
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 PROBE = REPO_ROOT / "tests/board_runtime_probe.py"
@@ -37,6 +38,15 @@ def main() -> int:
     )
     parser.add_argument("--connect-timeout", type=int, default=6)
     parser.add_argument(
+        "--settle-seconds",
+        type=float,
+        default=None,
+        help=(
+            "wait before probing; defaults to 30 for candidate and 0 "
+            "for reference"
+        ),
+    )
+    parser.add_argument(
         "--mode",
         choices=("reference", "candidate"),
         default="reference",
@@ -49,6 +59,13 @@ def main() -> int:
         default=pathlib.Path("out/a20-runtime-contract-baseline.json"),
     )
     args = parser.parse_args()
+
+    settle = args.settle_seconds
+    if settle is None:
+        settle = 30.0 if args.mode == "candidate" else 0.0
+    if settle > 0:
+        print(f"waiting {settle:.1f}s for startup state to settle")
+        time.sleep(settle)
 
     ssh = [
         "ssh",

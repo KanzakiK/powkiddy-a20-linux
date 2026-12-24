@@ -72,6 +72,7 @@ for path in \
     /etc/firefox-esr/lordos-video.js \
     /etc/lordos/session.conf \
     /etc/systemd/logind.conf.d/lordos.conf \
+    /etc/systemd/system/lordos.service.d/05-a20-on-demand.conf \
     /etc/systemd/sleep.conf.d/00-disable.conf \
     /etc/systemd/zram-generator.conf \
     /etc/default/armbian-tuning-profile \
@@ -333,6 +334,19 @@ do
         exit 1
     }
 done
+
+lordos_state=$(chroot "$ROOTFS_DIR" systemctl is-enabled lordos.service \
+    2>/dev/null || true)
+[ "$lordos_state" = disabled ] || {
+    printf 'lordos.service must stay disabled for on-demand startup (%s)\n' \
+        "$lordos_state" >&2
+    exit 1
+}
+grep -qx 'ConditionPathExists=/run/a20/allow-lordos' \
+    "$ROOTFS_DIR/etc/systemd/system/lordos.service.d/05-a20-on-demand.conf" || {
+    printf 'LordOS on-demand condition drop-in is invalid\n' >&2
+    exit 1
+}
 
 for masked in getty@tty1.service ssh.service ssh.socket \
     NetworkManager-wait-online.service suspend.target hibernate.target \

@@ -137,6 +137,81 @@ class SupervisorLocaleTests(unittest.TestCase):
             )
         )
 
+    def test_start_lordos_sets_on_demand_marker_before_start(self) -> None:
+        module = load_supervisor()
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = pathlib.Path(tmp) / "run/allow-lordos"
+            seen: list[tuple[list[str], bool]] = []
+
+            def fake_run(argv, timeout=20):
+                seen.append((list(argv), marker.exists()))
+                return 0, ""
+
+            class Dummy:
+                @staticmethod
+                def wait_service_state(_want):
+                    return True
+
+            with (
+                mock.patch.object(
+                    module, "LORDOS_ALLOW_MARKER", str(marker)
+                ),
+                mock.patch.object(module, "run_command", fake_run),
+            ):
+                ok, err = module.A20Stated.start_lordos(Dummy())
+            self.assertTrue(ok, err)
+            self.assertTrue(marker.exists())
+            self.assertTrue(
+                any(
+                    argv[:2] == ["systemctl", "start"] and existed
+                    for argv, existed in seen
+                )
+            )
+
+    def test_start_lordos_failure_clears_on_demand_marker(self) -> None:
+        module = load_supervisor()
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = pathlib.Path(tmp) / "run/allow-lordos"
+            with (
+                mock.patch.object(
+                    module, "LORDOS_ALLOW_MARKER", str(marker)
+                ),
+                mock.patch.object(
+                    module, "run_command", return_value=(1, "start failed")
+                ),
+                mock.patch.object(
+                    module.A20Stated,
+                    "wait_service_state",
+                    return_value=False,
+                ),
+            ):
+                ok, err = module.A20Stated.start_lordos(object())
+            self.assertFalse(ok)
+            self.assertIn("start failed", err)
+            self.assertFalse(marker.exists())
+
+    def test_stop_lordos_clears_on_demand_marker(self) -> None:
+        module = load_supervisor()
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = pathlib.Path(tmp) / "run/allow-lordos"
+            marker.parent.mkdir(parents=True)
+            marker.write_text("1\n", encoding="ascii")
+
+            class Dummy:
+                @staticmethod
+                def user_compositor_pids():
+                    return []
+
+            with (
+                mock.patch.object(
+                    module, "LORDOS_ALLOW_MARKER", str(marker)
+                ),
+                mock.patch.object(module, "service_active", return_value=False),
+            ):
+                ok, err = module.A20Stated.stop_lordos_completely(Dummy())
+            self.assertTrue(ok, err)
+            self.assertFalse(marker.exists())
+
 
 @unittest.skipUnless(os.name == "posix", "requires POSIX AF_UNIX")
 class LocaleSwitcherWrapperTests(unittest.TestCase):

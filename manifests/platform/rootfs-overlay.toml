@@ -13,6 +13,7 @@ files = [
   { path = "etc/modprobe.d/brcmfmac.conf", sha256 = "32e8c8c714191070587e61861f0cfb812ed9860660357b43dd280e69c6ac376f" },
   { path = "etc/udev/rules.d/99-a20-uinput.rules", sha256 = "c3dbae978f86d0ecbeaf4483a2e83906b763276256b9a3e291f3f8957feefeec" },
   { path = "etc/udev/rules.d/99-a20-keys.rules", sha256 = "8f2fa1233c7be2785ee30b0acd1fd9fbf3e420001e8289b7d82fcecb4e089a38" },
+  { path = "etc/systemd/system/lordos.service.d/05-a20-on-demand.conf", sha256 = "39dc3c14bfadcbfbd93d665b41825565c236361c4b539b187bb6e0b50c92ef3d" },
   { path = "etc/systemd/system/lordos.service.d/90-a20-autologin.conf", sha256 = "857c843c15434d2a6783d124cad38bd40a4ec9321e57fd78b939daa788b626cf" },
   { path = "etc/systemd/system/lordos.service.d/95-a20-control-group.conf", sha256 = "97f620604c234ac882a46f80d96e743df052f46c5b0c913561c0e18b62d50c15" },
   { path = "etc/systemd/system/lordos.service.d/a20-gpu.conf", sha256 = "0625a2f0ed2e7850743b78e9a753435c17e0145e270722131575d5102783ce85" },
