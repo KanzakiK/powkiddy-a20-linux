@@ -51,9 +51,44 @@ for path in \
     /etc/armbian-image-release \
     /etc/ophub-release \
     /etc/armbian.txt \
+    /etc/sysctl.conf \
+    /etc/systemd/system.conf \
+    /etc/timezone \
+    /etc/NetworkManager/conf.d/unmanaged-usb0.conf \
+    /etc/NetworkManager/conf.d/zz-10-override-wifi-random-mac-disable.conf \
+    /etc/NetworkManager/conf.d/zz-20-override-wifi-powersave-disable.conf \
+    /etc/netplan/00-default-use-network-manager.yaml \
+    /etc/firefox-esr/lordos-session.js \
+    /etc/firefox-esr/lordos-video.js \
+    /etc/lordos/session.conf \
+    /etc/systemd/logind.conf.d/lordos.conf \
+    /etc/systemd/sleep.conf.d/00-disable.conf \
+    /etc/systemd/zram-generator.conf \
+    /etc/default/armbian-tuning-profile \
+    /etc/initramfs/post-update.d/99-uboot \
+    /etc/initramfs-tools/hooks/edid \
+    /usr/lib/systemd/system/serial-getty@.service.d/10-term.conf \
+    /usr/lib/systemd/system/systemd-modules-load.service.d/10-timeout.conf \
     /home/lordos/.local/share/applications/a20-switch-es.desktop
 do
     check_file "$path"
+done
+
+for core in \
+    "Beetle PCE Fast/Beetle PCE Fast.opt" \
+    "FinalBurn Neo/FinalBurn Neo.opt" \
+    "Flycast/Flycast.opt" \
+    "Gambatte/Gambatte.opt" \
+    "Genesis Plus GX/Genesis Plus GX.opt" \
+    "mGBA/mGBA.opt" \
+    "Mupen64Plus-Next/Mupen64Plus-Next.opt" \
+    "Nestopia/Nestopia.opt" \
+    "ParaLLEl N64/ParaLLEl N64.opt" \
+    "PCSX-ReARMed/PCSX-ReARMed.opt" \
+    "PPSSPP/PPSSPP.opt" \
+    "Snes9x/Snes9x.opt"
+do
+    check_file "/home/lordos/.config/retroarch/config/$core"
 done
 
 grep -q '^ARMBIAN_PRETTY_NAME="Armbian OS 26.11.0 trixie"' \

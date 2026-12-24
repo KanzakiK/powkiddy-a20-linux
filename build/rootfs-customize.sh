@@ -58,7 +58,11 @@ install_tree_files() {
 install_tree_files "$REPO_ROOT/platform/rootfs-overlay/etc" "$TARGET/etc" 0644
 install_tree_files "$REPO_ROOT/platform/rootfs-overlay/home" "$TARGET/home" 0644
 chmod 0755 "$TARGET/etc/rc.local" \
-    "$TARGET/etc/custom_service/start_service.sh"
+    "$TARGET/etc/custom_service/start_service.sh" \
+    "$TARGET/etc/initramfs/post-update.d/99-uboot" \
+    "$TARGET/etc/initramfs-tools/hooks/edid"
+install_tree_files "$REPO_ROOT/platform/rootfs-overlay/usr/lib/systemd/system" \
+    "$TARGET/usr/lib/systemd/system" 0644
 mkdir -p "$TARGET/usr/lib/firmware/brcm"
 install_tree_files "$REPO_ROOT/platform/firmware/brcm" \
     "$TARGET/usr/lib/firmware/brcm" 0644

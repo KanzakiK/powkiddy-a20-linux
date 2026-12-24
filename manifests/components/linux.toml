@@ -1,6 +1,6 @@
 id = "linux"
 repository = "https://github.com/unifreq/linux-6.18.y.git"
-a20_repository = "https://github.com/KanzakiK/a20-linux.git"
+a20_repository = "https://github.com/KanzakiK/a20-linux-kernel.git"
 a20_commit = "283dfd87fa99e23fa6764e16c5cd9d3b8c6dbefc"
 checkout = "components/linux"
 base = "dbd1e250eb6e6ed0b6bf6c257533c746208b7898"

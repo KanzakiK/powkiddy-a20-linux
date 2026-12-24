@@ -1,0 +1,4 @@
+gambatte_gb_colorization = "disabled"
+gambatte_gb_hwmode = "Auto"
+gambatte_gb_internal_palette = "GBC - Blue"
+gambatte_gbc_color_correction = "enabled"

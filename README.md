@@ -14,7 +14,7 @@ here.
 Repository working notes are in [docs/repository](docs/repository/).
 
 Modified upstream components are stored in dedicated private A20 repositories
-(for example `KanzakiK/a20-linux`, `KanzakiK/a20-u-boot`, `KanzakiK/a20-lordos`)
+(for example `KanzakiK/a20-linux-kernel`, `KanzakiK/a20-u-boot`, `KanzakiK/a20-lordos`)
 and referenced by pinned submodule commits. Each A20 repository keeps an
 `upstream` snapshot branch and an `a20` integration branch; no patch queue is
 required to build the image.

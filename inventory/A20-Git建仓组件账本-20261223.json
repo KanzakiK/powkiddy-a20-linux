@@ -9,7 +9,7 @@
   "a20_subrepositories": {
     "policy": "Modified components live in dedicated private KanzakiK/a20-* repositories; superproject submodules pin the a20 branch commits. No patch queue is applied during build.",
     "repositories": [
-      {"component": "linux", "repo": "KanzakiK/a20-linux", "upstream_base": "dbd1e250eb6e6ed0b6bf6c257533c746208b7898", "upstream_snapshot": "cafb91c3b6d7b8e4e28ae3670793fce2962e63c4", "a20_commit": "283dfd87fa99e23fa6764e16c5cd9d3b8c6dbefc"},
+      {"component": "linux", "repo": "KanzakiK/a20-linux-kernel", "upstream_base": "dbd1e250eb6e6ed0b6bf6c257533c746208b7898", "upstream_snapshot": "cafb91c3b6d7b8e4e28ae3670793fce2962e63c4", "a20_commit": "283dfd87fa99e23fa6764e16c5cd9d3b8c6dbefc"},
       {"component": "u-boot", "repo": "KanzakiK/a20-u-boot", "upstream_base": "840658b093976390e9537724f802281c9c8439f5", "upstream_snapshot": "05c043afef4c2d144f60162dcad492c77077092d", "a20_commit": "9677664f218474e07a49dbbd9922e760d10b848f"},
       {"component": "meson-sm1-codecs", "repo": "KanzakiK/a20-meson-sm1-codecs", "upstream_base": "eb7a44464af1c7793f793698e309abe4e6ad82da", "upstream_snapshot": "7ebce0ccc45edd826a24d96233dcb0eaf4b9b92b", "a20_commit": "3a670a3ec2eb3c58dee2d117c7919828caa1c805"},
       {"component": "lordos", "repo": "KanzakiK/a20-lordos", "upstream_base": "96d909e027ed36c45cd8da791a46e0db82fde1e8", "upstream_snapshot": "05aedb27859fd04e6ea64ab05f54d4c54c3d15d5", "a20_commit": "f02786219b55549ccd8e786f0537fe8c60ccb536"},

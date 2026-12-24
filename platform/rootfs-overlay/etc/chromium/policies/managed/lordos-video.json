@@ -1,0 +1,12 @@
+{
+  "3rdparty": {
+    "extensions": {
+      "kadhcpnkalbaminbojfmbmlgoheicmjo": {
+        "mode": "auto",
+        "autoLower": false,
+        "hwVp9": true,
+        "hwAv1": false
+      }
+    }
+  }
+}

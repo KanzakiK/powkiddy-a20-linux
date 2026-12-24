@@ -5,7 +5,7 @@
 
 [submodule "components/linux"]
 	path = components/linux
-	url = https://github.com/KanzakiK/a20-linux.git
+	url = https://github.com/KanzakiK/a20-linux-kernel.git
 	ignore = dirty
 	shallow = true
 

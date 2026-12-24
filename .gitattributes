@@ -9,6 +9,13 @@
 *.service text eol=lf
 *.conf text eol=lf
 *.cfg -whitespace
+*.cfg text eol=lf
+*.opt text eol=lf
+*.rules text eol=lf
+*.xml text eol=lf
+*.desktop text eol=lf
+*.txt text eol=lf
+*.js text eol=lf
 *.dts text eol=lf
 *.dtsi text eol=lf
 *.json text eol=lf
