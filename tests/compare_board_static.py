@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import pathlib
 import subprocess
 
@@ -13,6 +14,9 @@ SSH = [
     "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6",
     "-i", r"C:\Users\liufe\.ssh\id_ed25519", "root@192.168.42.1",
 ]
+KNOWN_HOSTS = os.environ.get("A20_KNOWN_HOSTS")
+if KNOWN_HOSTS:
+    SSH[1:1] = ["-o", f"UserKnownHostsFile={KNOWN_HOSTS}"]
 IMAGE_ROOT = "/mnt/a20-compare-rootfs"
 
 
