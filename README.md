@@ -37,9 +37,9 @@ git submodule update --init --depth 1
 sh build/init-submodules.sh
 sh build/check-components.sh
 
-sudo env A20_BUILD_ROOT=/home/liufe/.cache/a20-build \
+sudo env A20_BUILD_ROOT="$HOME/.cache/a20-build" \
   A20_ARTIFACT_ROOT="$PWD/out" \
-  A20_AUTHORIZED_KEYS_FILE=/mnt/c/Users/liufe/.ssh/id_ed25519.pub \
+  A20_AUTHORIZED_KEYS_FILE=/mnt/c/Users/<user>/.ssh/id_ed25519.pub \
   build/build-all.sh
 ```
 
