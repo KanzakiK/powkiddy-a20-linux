@@ -140,6 +140,11 @@ def compare_dicts(board_data, image_data, *, metadata=False):
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--report", default="out/a20-static-compare.json")
+    parser.add_argument(
+        "--boot-dir",
+        type=pathlib.Path,
+        default=pathlib.Path("out/boot"),
+    )
     args = parser.parse_args()
     report = {}
 
@@ -278,7 +283,7 @@ def main() -> int:
     boot_report = {}
     for rel in boot_files:
         board_hash = board(f"sha256sum /roms/{rel}").split()[0]
-        local_path = pathlib.Path("out/boot") / rel
+        local_path = args.boot_dir / rel
         local_hash = hashlib.sha256(local_path.read_bytes()).hexdigest()
         boot_report[rel] = {
             "board_sha256": board_hash,
