@@ -445,6 +445,7 @@ libxtables12
 libxtst-dev
 libxxhash0
 libyaml-0-2
+libzip5
 libzstd1
 linux-base
 linux-libc-dev

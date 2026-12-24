@@ -174,4 +174,6 @@ cp "$ARTIFACT_ROOT/boot/uEnv.txt" "$ROOTFS_DIR/boot/"
 cp "$ARTIFACT_ROOT/boot/boot.scr" "$ROOTFS_DIR/boot/"
 
 run_chroot "$ROOTFS_DIR" apt-get clean
+log "verifying runtime shared-library closure"
+bash "$REPO_ROOT/tests/verify-runtime-deps.sh" "$ROOTFS_DIR"
 log "rootfs assembled at $ROOTFS_DIR"
