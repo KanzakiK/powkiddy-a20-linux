@@ -9,15 +9,69 @@
   "a20_subrepositories": {
     "policy": "Modified components live in dedicated private KanzakiK/a20-* repositories; superproject submodules pin the a20 branch commits. No patch queue is applied during build.",
     "repositories": [
-      {"component": "linux", "repo": "KanzakiK/a20-linux-kernel", "upstream_base": "dbd1e250eb6e6ed0b6bf6c257533c746208b7898", "upstream_snapshot": "cafb91c3b6d7b8e4e28ae3670793fce2962e63c4", "a20_commit": "283dfd87fa99e23fa6764e16c5cd9d3b8c6dbefc"},
-      {"component": "u-boot", "repo": "KanzakiK/a20-u-boot", "upstream_base": "840658b093976390e9537724f802281c9c8439f5", "upstream_snapshot": "05c043afef4c2d144f60162dcad492c77077092d", "a20_commit": "9677664f218474e07a49dbbd9922e760d10b848f"},
-      {"component": "meson-sm1-codecs", "repo": "KanzakiK/a20-meson-sm1-codecs", "upstream_base": "eb7a44464af1c7793f793698e309abe4e6ad82da", "upstream_snapshot": "7ebce0ccc45edd826a24d96233dcb0eaf4b9b92b", "a20_commit": "3a670a3ec2eb3c58dee2d117c7919828caa1c805"},
-      {"component": "lordos", "repo": "KanzakiK/a20-lordos", "upstream_base": "96d909e027ed36c45cd8da791a46e0db82fde1e8", "upstream_snapshot": "05aedb27859fd04e6ea64ab05f54d4c54c3d15d5", "a20_commit": "f02786219b55549ccd8e786f0537fe8c60ccb536"},
-      {"component": "cage", "repo": "KanzakiK/a20-cage", "upstream_base": "e128a9f2511644529fa47701a7147d65d9920488", "upstream_snapshot": "42ef001978fce0a82adf02669444c35fcb6b61d0", "a20_commit": "92dc297b21476577e134b0f3625065fc0232d4d1"},
-      {"component": "es-de", "repo": "KanzakiK/a20-es-de", "upstream_base": "50e4b600ae533d772bae3ff880d11a09b05dbe84", "upstream_snapshot": "3964acc0e57422768955da0d91a916c90bd47a02", "a20_commit": "e0e3b15d336d3a95792dd41b5539fbe977cfe897"},
-      {"component": "flycast", "repo": "KanzakiK/a20-flycast", "upstream_base": "ec8e7148994762bc5f6778add4f460558a19c96a", "upstream_snapshot": "c4a8f6675c911c932c477f4862d16a7f1128c420", "a20_commit": "a2999f16f57d63bc7b4488e69282635da59c2e98"},
-      {"component": "mupen64plus-next", "repo": "KanzakiK/a20-mupen64plus-next", "upstream_base": "8623e490a8773fcb6c10f424cebbdb0ac44e88ea", "upstream_snapshot": "f67cdd25398896f63ee314c5f2592884491d82f6", "a20_commit": "d866867d8f679279432ea7f06a4dc33789000a5f"},
-      {"component": "retroarch", "repo": "KanzakiK/a20-retroarch", "upstream_base": "f726f0955afe9a7dd56977fd43a67c05c09e7512", "upstream_snapshot": "fbacc6a7f97436a0e3cde4b24c88d9aa6cf00937", "a20_commit": "faa8a1014cd0be970be37843f3b7190550ae6d91"}
+      {
+        "component": "linux",
+        "repo": "KanzakiK/a20-linux-kernel",
+        "upstream_base": "dbd1e250eb6e6ed0b6bf6c257533c746208b7898",
+        "upstream_snapshot": "cafb91c3b6d7b8e4e28ae3670793fce2962e63c4",
+        "a20_commit": "283dfd87fa99e23fa6764e16c5cd9d3b8c6dbefc"
+      },
+      {
+        "component": "u-boot",
+        "repo": "KanzakiK/a20-u-boot",
+        "upstream_base": "840658b093976390e9537724f802281c9c8439f5",
+        "upstream_snapshot": "05c043afef4c2d144f60162dcad492c77077092d",
+        "a20_commit": "9677664f218474e07a49dbbd9922e760d10b848f"
+      },
+      {
+        "component": "meson-sm1-codecs",
+        "repo": "KanzakiK/a20-meson-sm1-codecs",
+        "upstream_base": "eb7a44464af1c7793f793698e309abe4e6ad82da",
+        "upstream_snapshot": "7ebce0ccc45edd826a24d96233dcb0eaf4b9b92b",
+        "a20_commit": "3a670a3ec2eb3c58dee2d117c7919828caa1c805"
+      },
+      {
+        "component": "lordos",
+        "repo": "KanzakiK/a20-lordos",
+        "upstream_base": "96d909e027ed36c45cd8da791a46e0db82fde1e8",
+        "upstream_snapshot": "05aedb27859fd04e6ea64ab05f54d4c54c3d15d5",
+        "a20_commit": "f02786219b55549ccd8e786f0537fe8c60ccb536"
+      },
+      {
+        "component": "cage",
+        "repo": "KanzakiK/a20-cage",
+        "upstream_base": "e128a9f2511644529fa47701a7147d65d9920488",
+        "upstream_snapshot": "42ef001978fce0a82adf02669444c35fcb6b61d0",
+        "a20_commit": "92dc297b21476577e134b0f3625065fc0232d4d1"
+      },
+      {
+        "component": "es-de",
+        "repo": "KanzakiK/a20-es-de",
+        "upstream_base": "50e4b600ae533d772bae3ff880d11a09b05dbe84",
+        "upstream_snapshot": "3964acc0e57422768955da0d91a916c90bd47a02",
+        "a20_commit": "e0e3b15d336d3a95792dd41b5539fbe977cfe897"
+      },
+      {
+        "component": "flycast",
+        "repo": "KanzakiK/a20-flycast",
+        "upstream_base": "ec8e7148994762bc5f6778add4f460558a19c96a",
+        "upstream_snapshot": "c4a8f6675c911c932c477f4862d16a7f1128c420",
+        "a20_commit": "a2999f16f57d63bc7b4488e69282635da59c2e98"
+      },
+      {
+        "component": "mupen64plus-next",
+        "repo": "KanzakiK/a20-mupen64plus-next",
+        "upstream_base": "8623e490a8773fcb6c10f424cebbdb0ac44e88ea",
+        "upstream_snapshot": "f67cdd25398896f63ee314c5f2592884491d82f6",
+        "a20_commit": "d866867d8f679279432ea7f06a4dc33789000a5f"
+      },
+      {
+        "component": "retroarch",
+        "repo": "KanzakiK/a20-retroarch",
+        "upstream_base": "f726f0955afe9a7dd56977fd43a67c05c09e7512",
+        "upstream_snapshot": "fbacc6a7f97436a0e3cde4b24c88d9aa6cf00937",
+        "a20_commit": "faa8a1014cd0be970be37843f3b7190550ae6d91"
+      }
     ]
   },
   "environments": {
@@ -30,7 +84,13 @@
       "initial_commit": "d51e56b",
       "backups_gib": 44.55,
       "dtb_work_gib": 3.05,
-      "role": ["docs", "evidence", "component_sources", "raw_backups", "deployment_tools"]
+      "role": [
+        "docs",
+        "evidence",
+        "component_sources",
+        "raw_backups",
+        "deployment_tools"
+      ]
     },
     "wsl": {
       "distro": "Ubuntu 26.04 LTS",
@@ -74,9 +134,10 @@
         "modified_tracked_files": 14,
         "insertions": 786,
         "deletions": 33,
-        "untracked_source": ["build-a20-image.sh"],
-        "full_patch": "patches/linux/0001-a20-linux-6.18.66-port.patch",
-        "patch_sha256": "ba1e414ad02b2fc54b50112d1440955204e304dbb98d454444172f6f7d9e34ea"
+        "untracked_source": [
+          "build-a20-image.sh"
+        ],
+        "source_changes": "Complete A20 delta is in the private A20 component repository commit."
       },
       "runtime": {
         "path": "/roms/zImage-6.18.66-osd2-n12-vblank-fix",
@@ -97,7 +158,10 @@
       "repository_path": "components/linux",
       "config_path": "configs/linux/config-6.18.66-ophub",
       "status": "A",
-      "git_action": "upstream submodule plus generated full patch; verify in WSL/Linux because of case-colliding paths"
+      "git_action": "upstream submodule pinned to the A20 component repository commit; build exports git archive HEAD without applying patches",
+      "a20_repository": "KanzakiK/a20-linux-kernel",
+      "upstream_snapshot": "cafb91c3b6d7b8e4e28ae3670793fce2962e63c4",
+      "a20_commit": "283dfd87fa99e23fa6764e16c5cd9d3b8c6dbefc"
     },
     {
       "id": "a20-dts",
@@ -133,9 +197,8 @@
           "arch/arm/dts/meson-sm1-powkiddy-a20-u-boot.dtsi",
           "configs/a20menu_defconfig"
         ],
-        "full_patch": "dtb-work/A20-U-Boot-v13-full-20261222.patch",
-        "patch_sha256": "f36011c9d0aa19c350d8400226a0aaf418c5913cb6a9232b874fd742dcb61dae",
-        "reverse_check_on_wsl": true
+        "reverse_check_on_wsl": true,
+        "source_changes": "Complete A20 delta is in the private A20 component repository commit."
       },
       "runtime": {
         "padded_md5": "38760a3e54f607f901e09f5778a033d3",
@@ -149,9 +212,11 @@
       },
       "in_repository": true,
       "repository_path": "components/u-boot",
-      "patch_path": "patches/u-boot/0001-a20-powkiddy-menu-v13.patch",
       "status": "A",
-      "git_action": "upstream submodule plus v13 patch series"
+      "git_action": "upstream submodule pinned to the A20 component repository commit; build exports git archive HEAD without applying patches",
+      "a20_repository": "KanzakiK/a20-u-boot",
+      "upstream_snapshot": "05c043afef4c2d144f60162dcad492c77077092d",
+      "a20_commit": "9677664f218474e07a49dbbd9922e760d10b848f"
     },
     {
       "id": "a20-axp209-psy",
@@ -205,23 +270,42 @@
           "venc-h264/venc_v4l2.c",
           "venc-hevc/venc_v4l2.c"
         ],
-        "excluded_process_files": ["link-ko.sh", "patch612.py", "patch612b.py"],
-        "patch_path": "patches/meson-sm1-codecs/0001-a20-file-to-v4l2-fh-compat.patch"
+        "excluded_process_files": [
+          "link-ko.sh",
+          "patch612.py",
+          "patch612b.py"
+        ],
+        "source_changes": "Complete A20 delta is in the private A20 component repository commit."
       },
       "in_repository": true,
       "repository_path": "components/meson-sm1-codecs",
       "verified_build": {
         "environment": "WSL aarch64-linux-gnu-gcc 15.2.0",
         "artifacts": [
-          {"path": "vdec/meson-vdec.ko", "sha256": "19b59a654f9b0d71a38005fad1d891fdb19e4fa336500bd5e6fa5dec74441075"},
-          {"path": "venc-h264/amvenc_avc.ko", "sha256": "ffc5a25f5097196f6e485df15214d8a98516e302d20aac9011222645d928878d"},
-          {"path": "venc-hevc/amvenc_hevc.ko", "sha256": "b0065e3d0eb81da4de25ddd52cbffc95be502dbe5f2072a5089293da26828ecc"},
-          {"path": "venc-h264/venc", "sha256": "c4433ecbfbd98dc5e3562ec277a69284ea5b328f1b1cf019be757f45a854f8a3"}
+          {
+            "path": "vdec/meson-vdec.ko",
+            "sha256": "19b59a654f9b0d71a38005fad1d891fdb19e4fa336500bd5e6fa5dec74441075"
+          },
+          {
+            "path": "venc-h264/amvenc_avc.ko",
+            "sha256": "ffc5a25f5097196f6e485df15214d8a98516e302d20aac9011222645d928878d"
+          },
+          {
+            "path": "venc-hevc/amvenc_hevc.ko",
+            "sha256": "b0065e3d0eb81da4de25ddd52cbffc95be502dbe5f2072a5089293da26828ecc"
+          },
+          {
+            "path": "venc-h264/venc",
+            "sha256": "c4433ecbfbd98dc5e3562ec277a69284ea5b328f1b1cf019be757f45a854f8a3"
+          }
         ],
         "vermagic": "6.18.66-ophub SMP preempt mod_unload aarch64"
       },
       "status": "A",
-      "git_action": "upstream submodule plus patches"
+      "git_action": "upstream submodule pinned to the A20 component repository commit; build exports git archive HEAD without applying patches",
+      "a20_repository": "KanzakiK/a20-meson-sm1-codecs",
+      "upstream_snapshot": "7ebce0ccc45edd826a24d96233dcb0eaf4b9b92b",
+      "a20_commit": "3a670a3ec2eb3c58dee2d117c7919828caa1c805"
     },
     {
       "id": "env-android-guard",
@@ -232,7 +316,12 @@
         "tools/handheld/powkiddy_a20_toolkit"
       ],
       "delta": {
-        "protocol": ["eMMC chain bootcmd", "marker 0x42", "marker 0x43", "ANDROID vendor env guard"]
+        "protocol": [
+          "eMMC chain bootcmd",
+          "marker 0x42",
+          "marker 0x43",
+          "ANDROID vendor env guard"
+        ]
       },
       "in_repository": true,
       "repository_path": "platform/android-boot",
@@ -247,7 +336,10 @@
         "offline_tests": "tests/test_android_boot.py passed",
         "tested_with_real_device": false
       },
-      "generated_private_files": ["env-original-64k.bin", "env-chain-64k.bin"],
+      "generated_private_files": [
+        "env-original-64k.bin",
+        "env-chain-64k.bin"
+      ],
       "status": "B",
       "git_action": "platform/boot-env; exclude env-chain-64k.bin and raw devices"
     },
@@ -325,7 +417,15 @@
           "brcmfmac43456-sdio.amlogic,sm1.txt": "a3212980b2b4f16c4ea99db1089df8fa569cd0214c562114d9948b26b1751927"
         },
         "overlay_permissions_verified": true,
-        "lordos_groups": ["sudo", "audio", "video", "plugdev", "input", "kvm", "render"],
+        "lordos_groups": [
+          "sudo",
+          "audio",
+          "video",
+          "plugdev",
+          "input",
+          "kvm",
+          "render"
+        ],
         "default_systemd_target": "graphical.target",
         "enabled_unit_parity_with_board": true,
         "restored_runtime_configs": [
@@ -357,7 +457,10 @@
           "systemd-firstboot.service",
           "systemd-networkd-wait-online.service"
         ],
-        "disabled_units": ["e2scrub_reap.service", "smartmontools.service"]
+        "disabled_units": [
+          "e2scrub_reap.service",
+          "smartmontools.service"
+        ]
       },
       "first_boot_access": {
         "ssh_public_key_injection_env": "A20_AUTHORIZED_KEYS_FILE",
@@ -397,29 +500,12 @@
         "base": "96d909e"
       },
       "delta": {
-        "patches": [
-          {
-            "path": "dtb-work/a20-lordos-0.8.10-autologin-ui.patch",
-            "sha256": "dd3d718f144ee0c0e2f8ab868203b6241a16be46917f91e9ce9b704f3983ea2e",
-            "apply_check_on_tag": true
-          },
-          {
-            "path": "dtb-work/a20-lordos-0.8.10-a20-volume.patch",
-            "sha256": "f3759b6b7c2f359a49eb731305b0b183d66f82ebb73b8ad7cb5df584ecbbd266",
-            "apply_check_on_tag": true
-          },
-          {
-            "path": "dtb-work/a20-lordos-0.8.10-hot-display-head.patch",
-            "sha256": "09db602302d07a28516b0b644cb51592414aa6cac49150902e4ef9a84c824c4f",
-            "apply_check_on_tag": true
-          },
-          {
-            "path": "patches/lordos/0004-a20-remove-udev-settle.patch",
-            "sha256": "e87f0572e15ac706b508517a99ccf4402151eb291f2af6a77f0894f426ff6d9e",
-            "apply_check_on_tag": true
-          }
+        "build_flags": [
+          "RELEASE=1",
+          "SESSIOND=0",
+          "GPU=1"
         ],
-        "build_flags": ["RELEASE=1", "SESSIOND=0", "GPU=1"]
+        "source_changes": "Complete A20 delta is in the private A20 component repository commit."
       },
       "runtime": {
         "lord_server_sha256": "7dade0cde49dfebd1d80044c2836f87da438454cd7c8d329145aca0c4497b5f1"
@@ -435,9 +521,11 @@
       "in_repository": true,
       "repository_path": "components/lordos",
       "build_script": "build/build-lordos.sh",
-      "patch_dir": "patches/lordos",
       "status": "A",
-      "git_action": "upstream submodule plus patch series and verified chroot build script"
+      "git_action": "upstream submodule pinned to the A20 component repository commit; build exports git archive HEAD without applying patches",
+      "a20_repository": "KanzakiK/a20-lordos",
+      "upstream_snapshot": "05aedb27859fd04e6ea64ab05f54d4c54c3d15d5",
+      "a20_commit": "f02786219b55549ccd8e786f0537fe8c60ccb536"
     },
     {
       "id": "cage",
@@ -452,7 +540,8 @@
         "meaningful_modified_files": 6,
         "insertions": 156,
         "deletions": 21,
-        "line_ending_noise": true
+        "line_ending_noise": true,
+        "source_changes": "Complete A20 delta is in the private A20 component repository commit."
       },
       "runtime": {
         "path": "/usr/local/bin/cage-a20",
@@ -468,9 +557,11 @@
       "in_repository": true,
       "repository_path": "components/cage",
       "build_script": "build/build-cage.sh",
-      "patch_path": "patches/cage/0001-a20-cage-port.patch",
       "status": "A",
-      "git_action": "upstream submodule plus normalized LF patch series and verified chroot build script"
+      "git_action": "upstream submodule pinned to the A20 component repository commit; build exports git archive HEAD without applying patches",
+      "a20_repository": "KanzakiK/a20-cage",
+      "upstream_snapshot": "42ef001978fce0a82adf02669444c35fcb6b61d0",
+      "a20_commit": "92dc297b21476577e134b0f3625065fc0232d4d1"
     },
     {
       "id": "es-de",
@@ -484,7 +575,8 @@
       "delta": {
         "modified_files": 11,
         "insertions": 283,
-        "deletions": 7
+        "deletions": 7,
+        "source_changes": "Complete A20 delta is in the private A20 component repository commit."
       },
       "runtime": {
         "path": "/opt/a20/es-de/es-de",
@@ -505,9 +597,11 @@
       "in_repository": true,
       "repository_path": "components/es-de",
       "build_script": "build/build-es-de.sh",
-      "patch_path": "patches/es-de/0001-a20-es-de-port.patch",
       "status": "A",
-      "git_action": "upstream submodule plus consolidated patch series, verified build script and splash asset"
+      "git_action": "upstream submodule pinned to the A20 component repository commit; build exports git archive HEAD without applying patches",
+      "a20_repository": "KanzakiK/a20-es-de",
+      "upstream_snapshot": "3964acc0e57422768955da0d91a916c90bd47a02",
+      "a20_commit": "e0e3b15d336d3a95792dd41b5539fbe977cfe897"
     },
     {
       "id": "retroarch",
@@ -518,7 +612,10 @@
       },
       "authority": "board:/root/retroarch-gles3-src",
       "delta": {
-        "modified_files": ["gfx/drivers_context/sdl2_gl_ctx.c"]
+        "modified_files": [
+          "gfx/drivers_context/sdl2_gl_ctx.c"
+        ],
+        "source_changes": "Complete A20 delta is in the private A20 component repository commit."
       },
       "runtime": {
         "path": "/opt/a20/retroarch-gles3/bin/retroarch",
@@ -537,9 +634,11 @@
       "in_repository": true,
       "repository_path": "components/retroarch",
       "build_script": "build/build-retroarch.sh",
-      "patch_path": "patches/retroarch/0001-a20-sdl2-gles-context.patch",
       "status": "A",
-      "git_action": "upstream submodule plus patch, verified reproducible build script and config templates"
+      "git_action": "upstream submodule pinned to the A20 component repository commit; build exports git archive HEAD without applying patches",
+      "a20_repository": "KanzakiK/a20-retroarch",
+      "upstream_snapshot": "fbacc6a7f97436a0e3cde4b24c88d9aa6cf00937",
+      "a20_commit": "faa8a1014cd0be970be37843f3b7190550ae6d91"
     },
     {
       "id": "flycast",
@@ -554,7 +653,7 @@
           "core/deps/libretro-common/glsm/glsm.c",
           "core/sdl/sdl_gamepad.cpp"
         ],
-        "saved_partial_patch": "dtb-work/a20-flycast-gles3-context.patch"
+        "source_changes": "Complete A20 delta is in the private A20 component repository commit."
       },
       "runtime": {
         "standalone_sha256": "423ddae0d3795d8bab58adb72fadc520aa11411e8cd093a8696b2ef07825929e",
@@ -572,9 +671,11 @@
       "in_repository": true,
       "repository_path": "components/flycast",
       "build_script": "build/build-flycast.sh",
-      "patch_path": "patches/flycast/0001-a20-flycast-gles.patch",
       "status": "A",
-      "git_action": "upstream submodule with initialized nested dependencies, complete patch and verified build script"
+      "git_action": "upstream submodule pinned to the A20 component repository commit; build exports git archive HEAD without applying patches",
+      "a20_repository": "KanzakiK/a20-flycast",
+      "upstream_snapshot": "c4a8f6675c911c932c477f4862d16a7f1128c420",
+      "a20_commit": "a2999f16f57d63bc7b4488e69282635da59c2e98"
     },
     {
       "id": "ppsspp",
@@ -622,7 +723,10 @@
       },
       "authority": "board:/root/mupen64plus-next-src",
       "delta": {
-        "modified_files": ["mupen64plus-rsp-paraLLEl/rsp_disasm.hpp"]
+        "modified_files": [
+          "mupen64plus-rsp-paraLLEl/rsp_disasm.hpp"
+        ],
+        "source_changes": "Complete A20 delta is in the private A20 component repository commit."
       },
       "runtime": {
         "path": "/opt/a20/emulation/cores/mupen64plus_next_libretro.so",
@@ -640,9 +744,11 @@
       "in_repository": true,
       "repository_path": "components/mupen64plus-next",
       "build_script": "build/build-mupen64plus-next.sh",
-      "patch_path": "patches/mupen64plus-next/0001-a20-mupen64plus-next.patch",
       "status": "A",
-      "git_action": "upstream submodule plus patch and verified reproducible build script"
+      "git_action": "upstream submodule pinned to the A20 component repository commit; build exports git archive HEAD without applying patches",
+      "a20_repository": "KanzakiK/a20-mupen64plus-next",
+      "upstream_snapshot": "f67cdd25398896f63ee314c5f2592884491d82f6",
+      "a20_commit": "d866867d8f679279432ea7f06a4dc33789000a5f"
     },
     {
       "id": "prebuilt-libretro-cores",
@@ -741,7 +847,10 @@
     {
       "id": "optional-personal-apps",
       "kind": "excluded_application_layer",
-      "members": ["MusicBox", "YesPlayMusic"],
+      "members": [
+        "MusicBox",
+        "YesPlayMusic"
+      ],
       "status": "E",
       "git_action": "exclude from baseline image; upstream packages or user installation only"
     },
@@ -765,7 +874,7 @@
     "script": "build/make-sdcard-image.sh",
     "image": "out/a20-armbian-lordos-es-6.18.66.img",
     "size_bytes": 17179869184,
-    "sha256": "c3b8065ff4aabd3458782a1c1e6ae68f958e06f79d5f5ae7c1a4cd4420211ad0",
+    "sha256": "a92f38462ee05004e7f92f681ce8dc8742340acf893d0767f6d36940de5f2be1",
     "root_uuid": "0384276f-e8fd-460b-b463-681300d87660",
     "boot_partition": {
       "size_mb": 512,
@@ -793,7 +902,9 @@
       "note": "Kernel modules installed with INSTALL_MOD_STRIP=1 and RESUME=none in rootfs."
     },
     "hardware_boot_verified": false,
-    "note": "Filesystem and image structure verified in WSL. No image was written to any device."
+    "note": "Filesystem and image structure verified in WSL. No image was written to any device.",
+    "superproject_commit": "94d2089a51a835813c5bad9e25bf62a47d93a277",
+    "rootfs_source_mb": 6963
   },
   "operator_runbook": "docs/repository/完整重建流程.md",
   "artifact_mirror": {
@@ -814,12 +925,23 @@
     "check_components": true,
     "prebuilt_cores_downloaded_with_empty_cache": true,
     "build_all_full_run": false,
-    "note": "Clean clone submodule initialization, pinned commit/patch checks, and private Release core download verified in WSL; full build-all run remains pending."
+    "note": "Clean clone submodule initialization, pinned component commit checks, and private Release core download verified in WSL; full build-all run remains pending."
   },
   "blockers": [
     "Verify a fresh image boot on physical A20 hardware separately without overwriting the working baseline",
     "Run the Android provisioning dry-run on the stock Android baseline and separately authorize any eMMC write",
     "Run build-all end to end from a fresh clone once and archive its verification output",
     "Finalize public documentation, secret scan, and license review before any public release"
-  ]
+  ],
+  "static_audit": {
+    "date": "2026-12-24",
+    "report": "docs/repository/静态对比报告-20261224.md",
+    "script": "tests/compare_board_static.py",
+    "image_build_commit": "94d2089",
+    "firmware_required_matches": 5,
+    "systemd_enabled_missing": 0,
+    "systemd_enabled_extra": 0,
+    "module_vermagic_matches": 5,
+    "final_image_sha256": "a92f38462ee05004e7f92f681ce8dc8742340acf893d0767f6d36940de5f2be1"
+  }
 }
