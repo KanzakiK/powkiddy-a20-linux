@@ -938,7 +938,7 @@
     "note": "Clean clone submodule initialization, pinned component commit checks, and private Release core download verified in WSL; full build-all run remains pending."
   },
   "blockers": [
-    "Complete the remaining A20 hardware acceptance matrix (cold/warm reboot, DSI-only/HDMI, audio, input, power, Wi-Fi, Bluetooth, Wiliwili, emulator cores) on the booted 64GB test card",
+    "Power-cycle the 64GB test card after the brcmfmac reload oops, then reproduce and fix the mmc0/SDIO Wi-Fi initialization failure (mmc0 error -84 / brcmfmac RXHEADER FAILED -84) and complete the remaining A20 hardware acceptance matrix",
     "Run the Android provisioning dry-run on the stock Android baseline and separately authorize any eMMC write",
     "Run build-all end to end from a fresh clone once and archive its verification output",
     "Finalize public documentation, secret scan, and license review before any public release"
@@ -955,5 +955,8 @@
     "final_image_sha256": "815e0d5659fb25f38f6ccef69fd1fd2289a60aa95070da579fb5c5e44445c4e1",
     "fresh_boot_es_loaded_systems": 6,
     "fresh_boot_es_total_games": 6
-  }
+  },
+  "known_issues": [
+    "Fresh 64GB card boot: mmc0 SDIO init error -84, no wlan0; runtime rebind enumerated but brcmfmac RXHEADER FAILED -84; module reload caused rtnl_fill_ifinfo oops and needs power-cycle"
+  ]
 }
