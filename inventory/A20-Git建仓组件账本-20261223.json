@@ -94,9 +94,9 @@
     },
     "wsl": {
       "distro": "Ubuntu 26.04 LTS",
-      "kernel_tree": "/home/liufe/kbuild/k618src",
+      "kernel_tree": "$HOME/kbuild/k618src",
       "kernel_tree_has_git": false,
-      "uboot_tree": "/home/liufe/a20-uboot/u-boot",
+      "uboot_tree": "$HOME/a20-uboot/u-boot",
       "toolchain": {
         "aarch64_gcc": "15.2.0",
         "binutils": "2.46",
@@ -129,7 +129,7 @@
         "base": "dbd1e250eb6e6ed0b6bf6c257533c746208b7898",
         "version": "6.18.66"
       },
-      "authority": "wsl:/home/liufe/kbuild/k618src",
+      "authority": "wsl:$HOME/kbuild/k618src",
       "delta": {
         "modified_tracked_files": 14,
         "insertions": 786,
@@ -187,7 +187,7 @@
         "base": "840658b093976390e9537724f802281c9c8439f5",
         "version": "v2021.07"
       },
-      "authority": "wsl:/home/liufe/a20-uboot/u-boot",
+      "authority": "wsl:$HOME/a20-uboot/u-boot",
       "delta": {
         "modified_files": 8,
         "insertions": 226,

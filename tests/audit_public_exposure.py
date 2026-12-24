@@ -25,6 +25,7 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("aws-access-key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("windows-user-path", re.compile(r"C:\\Users\\liufe|/mnt/c/Users/liufe", re.I)),
     ("linux-user-path", re.compile(r"/home/liufe\b", re.I)),
+    ("personal-username", re.compile(r"\bliufe\b", re.I)),
     ("private-lan-address", re.compile(r"\b192\.168\.50\.\d{1,3}\b")),
     ("private-hostname", re.compile(r"\bZ7000\b")),
     ("personal-id", re.compile(r"\b264088719\b")),
@@ -89,6 +90,11 @@ def scan_superproject(root: pathlib.Path) -> tuple[list[dict[str, Any]], list[st
         return findings, [listed.stderr.strip() or "git ls-files failed"]
     for raw_path in listed.stdout.split("\0"):
         if not raw_path:
+            continue
+        if raw_path in (
+            "tests/audit_public_exposure.py",
+            "tests/test_public_exposure_audit.py",
+        ):
             continue
         path = root / raw_path
         if not path.is_file():
