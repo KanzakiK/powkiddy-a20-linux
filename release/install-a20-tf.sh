@@ -152,8 +152,9 @@ TOTAL_SECTORS=$(blockdev --getsz "$TARGET")
     die "unsupported sector size $SECTOR_SIZE (expected 512)"
 [ "$TOTAL_SECTORS" -gt 0 ] || die "cannot read target size: $TARGET"
 TOTAL_MB=$((TOTAL_SECTORS / 2048))
-[ "$TOTAL_MB" -ge 16384 ] ||
-    die "target is too small (${TOTAL_MB} MiB; minimum 16 GiB)"
+MIN_TOTAL_MB=14336
+[ "$TOTAL_MB" -ge "$MIN_TOTAL_MB" ] ||
+    die "target is too small (${TOTAL_MB} MiB; minimum $MIN_TOTAL_MB MiB usable, a nominal 16 GB card)"
 
 if [ "$ROOT_GB" -gt 0 ] &&
    [ "$TOTAL_MB" -ge $((ROOT_GB * 1024 + 4096)) ]

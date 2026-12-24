@@ -14,12 +14,17 @@ ROOT_UUID=${A20_ROOT_UUID:-0384276f-e8fd-460b-b463-681300d87660}
 RELEASE_EPOCH=${A20_RELEASE_EPOCH:-1796107910}
 ZSTD_LEVEL=${A20_RELEASE_ZSTD_LEVEL:-19}
 RELEASE_ROOT=${A20_RELEASE_ROOT:-"$ARTIFACT_ROOT/release"}
+UBOOT_SIZE=859648
+UBOOT_MD5=bf5ea5cf9743e41f35154f88aa909623
 COMMIT=$(git -C "$REPO_ROOT" rev-parse HEAD)
 SHORT_COMMIT=$(printf '%s' "$COMMIT" | cut -c1-12)
 DIRTY=0
 if [ -n "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=normal \
     --ignore-submodules=all)" ]; then
     DIRTY=1
+fi
+if [ "$DIRTY" -ne 0 ] && [ "${A20_ALLOW_DIRTY_RELEASE:-0}" != "1" ]; then
+    die "refusing to build a release from a dirty superproject"
 fi
 
 case "$ZSTD_LEVEL" in
@@ -40,6 +45,12 @@ do
     [ -f "$BOOT_DIR/$file" ] || die "missing boot artifact: $BOOT_DIR/$file"
 done
 [ -f "$UBOOT" ] || die "missing U-Boot artifact: $UBOOT"
+[ "$(stat -c %s "$UBOOT")" = "$UBOOT_SIZE" ] ||
+    die "unexpected U-Boot size: $(stat -c %s "$UBOOT")"
+[ "$(md5sum "$UBOOT" | awk '{ print $1 }')" = "$UBOOT_MD5" ] ||
+    die "unexpected U-Boot reproducible MD5"
+grep -q "root=UUID=$ROOT_UUID" "$BOOT_DIR/uEnv.txt" ||
+    die "uEnv.txt does not match release root UUID"
 
 log "verifying release rootfs inputs"
 bash "$REPO_ROOT/tests/verify-rootfs-base.sh" "$ROOTFS_DIR"
@@ -55,7 +66,8 @@ case "$STAGE_PARENT" in
     *) die "unsafe staging path: $STAGE_PARENT" ;;
 esac
 mkdir -p "$BUNDLE/boot" "$BUNDLE/out/u-boot" \
-    "$BUNDLE/platform/android-boot" "$RELEASE_ROOT"
+    "$BUNDLE/platform/android-boot" "$BUNDLE/metadata/components" \
+    "$BUNDLE/metadata/modules" "$RELEASE_ROOT"
 
 SANITIZED_ROOTFS="$STAGE_PARENT/.rootfs-sanitized"
 cp -a --reflink=auto "$ROOTFS_DIR" "$SANITIZED_ROOTFS"
@@ -102,6 +114,50 @@ done
 install -m 0755 "$REPO_ROOT/release/install-a20-tf.sh" \
     "$BUNDLE/install-a20-tf.sh"
 install -m 0644 "$REPO_ROOT/release/README.md" "$BUNDLE/README.md"
+cp "$REPO_ROOT/manifests/upstream-lock.tsv" \
+    "$BUNDLE/metadata/upstream-lock.tsv"
+cp "$REPO_ROOT/manifests/prebuilt-libretro-cores.tsv" \
+    "$BUNDLE/metadata/prebuilt-libretro-cores.tsv"
+cp "$REPO_ROOT/manifests/rootfs-packages.lock" \
+    "$BUNDLE/metadata/rootfs-packages.lock"
+cp "$REPO_ROOT"/manifests/components/*.toml \
+    "$BUNDLE/metadata/components/"
+cp "$REPO_ROOT"/manifests/modules/*.toml \
+    "$BUNDLE/metadata/modules/"
+python3 - "$REPO_ROOT" "$BUNDLE/metadata/COMPONENTS.txt" <<'PY'
+import pathlib
+import sys
+import tomllib
+
+repo = pathlib.Path(sys.argv[1])
+output = pathlib.Path(sys.argv[2])
+lines = [
+    "id\tlicense\tpinned\tupstream\ta20_source",
+]
+for group in ("components", "modules"):
+    for path in sorted((repo / "manifests" / group).glob("*.toml")):
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        pinned = (
+            data.get("a20_commit")
+            or data.get("base")
+            or data.get("tag")
+            or "repository-commit"
+        )
+        upstream = data.get("repository", data.get("source_dir", ""))
+        a20_source = data.get("a20_repository", "")
+        lines.append(
+            "\t".join(
+                [
+                    str(data.get("id", path.stem)),
+                    str(data.get("license", "see upstream")),
+                    str(pinned),
+                    str(upstream),
+                    str(a20_source),
+                ]
+            )
+        )
+output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+PY
 
 ROOTFS_MB=$(du -sm "$ROOTFS_DIR" | awk '{ print $1 }')
 cat > "$BUNDLE/manifest.txt" <<EOF
@@ -116,16 +172,19 @@ credentials=installer-injected
 source_date_epoch=$RELEASE_EPOCH
 superproject_commit=$COMMIT
 superproject_dirty=$DIRTY
+metadata=metadata/COMPONENTS.txt
 EOF
 
+SUMS_TMP="$STAGE_PARENT/$BUNDLE_NAME.SHA256SUMS"
 (
     cd "$BUNDLE"
     find . -type f ! -name SHA256SUMS -print |
         LC_ALL=C sort |
         while IFS= read -r file; do
             sha256sum "$file"
-        done > SHA256SUMS
-)
+        done
+) > "$SUMS_TMP"
+mv "$SUMS_TMP" "$BUNDLE/SHA256SUMS"
 
 log "creating single release archive"
 rm -f -- "$ARCHIVE" "$ARCHIVE.sha256"

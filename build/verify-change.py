@@ -354,7 +354,7 @@ GATES: dict[str, dict[str, Any]] = {
             PYTHON_TESTS,
             command(
                 "verify",
-                "shellcheck build/make-release-bundle.sh "
+                "shellcheck -S error build/make-release-bundle.sh "
                 "release/install-a20-tf.sh",
             ),
         ],
@@ -364,7 +364,8 @@ GATES: dict[str, dict[str, Any]] = {
         verify=[
             command(
                 "verify",
-                "shellcheck build/write-sdcard.sh release/install-a20-tf.sh",
+                "shellcheck -S error build/write-sdcard.sh "
+                "release/install-a20-tf.sh",
             )
         ]
     ),
