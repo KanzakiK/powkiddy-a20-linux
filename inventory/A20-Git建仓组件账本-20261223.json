@@ -902,9 +902,18 @@
       "note": "Kernel modules installed with INSTALL_MOD_STRIP=1 and RESUME=none in rootfs."
     },
     "hardware_boot_verified": false,
-    "note": "Filesystem and image structure verified in WSL. No image was written to any device.",
+    "note": "Filesystem and image structure verified in WSL. On 2026-12-24 the old 64 GB dev card (serial 121220130416) was written via build/write-sdcard.sh with 5 test ROMs; new card not yet booted on A20; eMMC untouched.",
     "superproject_commit": "94d2089a51a835813c5bad9e25bf62a47d93a277",
-    "rootfs_source_mb": 6963
+    "rootfs_source_mb": 6963,
+    "sdcard_write_verified": {
+      "date": "2026-12-24",
+      "card": "old 64 GB dev card, serial 121220130416",
+      "roms_partition_mb": 28137,
+      "rootfs_partition_mb": 32768,
+      "test_rom_count": 5,
+      "old_fat_backup": "dtb-work/tmp/20261224/old64g-fat-backup/",
+      "booted_on_a20": false
+    }
   },
   "operator_runbook": "docs/repository/完整重建流程.md",
   "artifact_mirror": {
@@ -928,7 +937,7 @@
     "note": "Clean clone submodule initialization, pinned component commit checks, and private Release core download verified in WSL; full build-all run remains pending."
   },
   "blockers": [
-    "Verify a fresh image boot on physical A20 hardware separately without overwriting the working baseline",
+    "Boot the new 64 GB test card on physical A20 hardware and verify cold/warm boot plus hardware functions",
     "Run the Android provisioning dry-run on the stock Android baseline and separately authorize any eMMC write",
     "Run build-all end to end from a fresh clone once and archive its verification output",
     "Finalize public documentation, secret scan, and license review before any public release"
