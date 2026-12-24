@@ -201,6 +201,7 @@ chmod 0755 /a20-gadget-init.sh /usr/local/sbin/a20-gadget-init.sh
 locale-gen en_US.UTF-8 >/dev/null
 systemctl enable a20-stated.service a20-gamepad.service a20-uinput.service
 systemctl enable a20-cpufreq-schedutil.service a20-zram.service
+systemctl enable a20-wifi-rebind.service
 systemctl enable NetworkManager.service
 systemctl enable lord-fand.service lord-netperm.service lordos-text-login.service
 systemctl enable upower.service armbian-led-state.service armbian-console-loglevel.service

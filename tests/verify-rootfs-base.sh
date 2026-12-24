@@ -206,7 +206,7 @@ for module in axp20x_battery axp20x_usb_power; do
 done
 
 for service in a20-stated a20-gamepad a20-uinput a20-cpufreq-schedutil \
-    a20-zram bluetooth NetworkManager upower lord-fand lord-netperm \
+    a20-zram a20-wifi-rebind bluetooth NetworkManager upower lord-fand lord-netperm \
     lordos-text-login armbian-led-state armbian-console-loglevel
 do
     state=$(chroot "$ROOTFS_DIR" systemctl is-enabled "$service" 2>/dev/null || true)
@@ -242,7 +242,8 @@ for file in \
     /usr/local/bin/a20-es-de \
     /usr/local/bin/a20-retroarch \
     /usr/local/bin/a20-flycast \
-    /usr/local/bin/a20-ppsspp
+    /usr/local/bin/a20-ppsspp \
+    /usr/local/sbin/a20-wifi-rebind
 do
     check_file "$file"
 done

@@ -8,6 +8,7 @@
 - `a20-cpufreq-axp209-init`：AXP209 旧回退路径，当前服务 disabled。
 - `a20-battery-link.sh`：旧 sysfs 电池镜像路径，当前服务 disabled。
 - `a20-zram-setup.sh`：1 GiB zstd zram。
+- `a20-wifi-rebind.sh`：首启 SDIO WiFi 探测失败时对 `ffe03000.mmc` 做有限重探测，成功见到 `wlan0` 即退出。
 - `a20-usb-mode`：USB role 切换实验工具；当前 Host 枚举仍未打通，默认必须保持 device/NCM。
 
 全部脚本已通过对应 shell 的 `-n` 语法检查。

@@ -938,7 +938,7 @@
     "note": "Clean clone submodule initialization, pinned component commit checks, and private Release core download verified in WSL; full build-all run remains pending."
   },
   "blockers": [
-    "Power-cycle the 64GB test card after the brcmfmac reload oops, then reproduce and fix the mmc0/SDIO Wi-Fi initialization failure (mmc0 error -84 / brcmfmac RXHEADER FAILED -84) and complete the remaining A20 hardware acceptance matrix",
+    "Rebuild the final image with a20-wifi-rebind.service and verify a real cold boot gets wlan0 plus the remaining A20 hardware acceptance matrix",
     "Run the Android provisioning dry-run on the stock Android baseline and separately authorize any eMMC write",
     "Run build-all end to end from a fresh clone once and archive its verification output",
     "Finalize public documentation, secret scan, and license review before any public release"
@@ -957,6 +957,6 @@
     "fresh_boot_es_total_games": 6
   },
   "known_issues": [
-    "Fresh 64GB card boot: mmc0 SDIO init error -84, no wlan0; runtime rebind enumerated but brcmfmac RXHEADER FAILED -84; module reload caused rtnl_fill_ifinfo oops and needs power-cycle"
+    "Fresh 64GB card cold boot: default ES/HDMI/audio fixed and verified; Wi-Fi mmc0 SDIO init error -84 is worked around by a20-wifi-rebind.service (finite ffe03000.mmc re-probes), runtime unbind+service test recovered wlan0 and scanned 5GHz AP; needs fresh-image cold-boot confirmation"
   ]
 }
