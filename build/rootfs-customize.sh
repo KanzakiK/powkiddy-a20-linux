@@ -103,6 +103,12 @@ for file in "$REPO_ROOT"/platform/scripts/*; do
     name=${file##*/}
     case "$name" in
         README.md) continue ;;
+        a20-wifi-rebind.sh)
+            rm -f "$TARGET/usr/local/sbin/a20-wifi-rebind.sh"
+            install -m 0755 "$file" \
+                "$TARGET/usr/local/sbin/a20-wifi-rebind"
+            continue
+            ;;
     esac
     install -m 0755 "$file" "$TARGET/usr/local/sbin/$name"
 done
