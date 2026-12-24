@@ -21,11 +21,16 @@ file_md5() {
 }
 
 file_size() {
-    dd if="$1" bs=512 count=128 2>/dev/null | wc -c | tr -d ' '
+    wc -c < "$1" 2>/dev/null | tr -d ' '
+}
+
+env_payload() {
+    # U-Boot env starts with a 4-byte CRC32 before the NUL-separated entries.
+    dd if="$1" bs=512 count=128 2>/dev/null | tail -c +5
 }
 
 env_bootcmd() {
-    dd if="$1" bs=512 count=128 2>/dev/null |
+    env_payload "$1" |
         tr '\000' '\n' |
         grep '^bootcmd=' |
         head -n 1

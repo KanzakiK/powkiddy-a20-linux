@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import os
 import pathlib
 import struct
 import subprocess
@@ -19,6 +20,7 @@ from unittest import mock
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 BOOT_ENV = REPO_ROOT / "platform/android-boot/build-env.py"
 PROVISION = REPO_ROOT / "platform/android-boot/provision-a20-android.py"
+GUARD = REPO_ROOT / "platform/android-boot/a20-env-guard.sh"
 
 
 def load_module(name: str, path: pathlib.Path):
@@ -360,6 +362,99 @@ class AndroidBootTests(unittest.TestCase):
             "sync",
         ):
             self.assertIn(expected, su_commands[0])
+
+    def _run_guard(
+        self,
+        dev: pathlib.Path,
+        image: pathlib.Path,
+        state: pathlib.Path,
+        expected_md5: str | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        env = os.environ.copy()
+        env.update(
+            {
+                "A20_ENV_GUARD_DEV": str(dev),
+                "A20_ENV_GUARD_IMAGE": str(image),
+                "A20_ENV_GUARD_STATE": str(state),
+            }
+        )
+        if expected_md5 is not None:
+            env["A20_ENV_GUARD_EXPECTED_MD5"] = expected_md5
+        return subprocess.run(
+            ["sh", str(GUARD), "--once"],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+    def test_guard_restores_chain_env_and_verifies_readback(self) -> None:
+        build_env = load_module("a20_build_env_guard", BOOT_ENV)
+        chain = make_env([
+            build_env.CHAIN_BOOTCMD,
+            b"serial#=test-serial",
+        ])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            dev = root / "env"
+            image = root / "env-chain-64k.bin"
+            state = root / "state"
+            dev.write_bytes(bytes(65536))
+            image.write_bytes(chain)
+            result = self._run_guard(
+                dev,
+                image,
+                state,
+                hashlib.md5(chain).hexdigest(),
+            )
+            log = (state / "guard.log").read_text()
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(dev.read_bytes(), chain)
+            self.assertIn("RESTORE reason=startup", log)
+            self.assertIn("RESTORE_OK", log)
+
+    def test_guard_skips_write_when_chain_is_already_present(self) -> None:
+        build_env = load_module("a20_build_env_present", BOOT_ENV)
+        chain = make_env([build_env.CHAIN_BOOTCMD])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            dev = root / "env"
+            image = root / "env-chain-64k.bin"
+            state = root / "state"
+            dev.write_bytes(chain)
+            image.write_bytes(b"bad image should not be used")
+            self._run_guard(dev, image, state)
+            log = (state / "guard.log").read_text()
+            self.assertEqual(dev.read_bytes(), chain)
+            self.assertIn("OK chain_bootcmd_present", log)
+            self.assertNotIn("RESTORE reason=", log)
+
+    def test_guard_refuses_bad_image_and_md5_mismatch(self) -> None:
+        build_env = load_module("a20_build_env_bad_guard", BOOT_ENV)
+        chain = make_env([build_env.CHAIN_BOOTCMD])
+        original = bytes([0x11]) * 65536
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            dev = root / "env"
+            image = root / "env-chain-64k.bin"
+            state_bad = root / "state-bad"
+            state_md5 = root / "state-md5"
+            dev.write_bytes(original)
+            image.write_bytes(bytes(65536))
+            self._run_guard(dev, image, state_bad)
+            self.assertEqual(dev.read_bytes(), original)
+            self.assertIn(
+                "ERROR missing_or_bad_image",
+                (state_bad / "guard.log").read_text(),
+            )
+
+            image.write_bytes(chain)
+            self._run_guard(dev, image, state_md5, "0" * 32)
+            self.assertEqual(dev.read_bytes(), original)
+            self.assertIn(
+                "ERROR image_md5_mismatch",
+                (state_md5 / "guard.log").read_text(),
+            )
 
 
 if __name__ == "__main__":
