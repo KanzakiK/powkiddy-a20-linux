@@ -54,6 +54,12 @@ done
 [ "$(readlink "$WORK/mnt2/usr/local/bin/retroarch")" = \
   "/usr/local/bin/a20-retroarch" ]
 [ "$(chroot "$WORK/mnt2" /usr/local/sbin/a20-locale status)" = "zh-CN" ]
+[ "$(chroot "$WORK/mnt2" systemctl is-enabled lordos.service \
+    2>/dev/null || true)" = "disabled" ] ||
+    die "installed rootfs enables lordos.service at boot"
+grep -qx 'ConditionPathExists=/run/a20/allow-lordos' \
+    "$WORK/mnt2/etc/systemd/system/lordos.service.d/05-a20-on-demand.conf" ||
+    die "installed rootfs lost the LordOS on-demand condition"
 [ "$(stat -c '%u:%g' "$WORK/mnt2/home/lordos")" = "1000:1000" ] ||
     die "installed /home/lordos is not owned by lordos"
 [ "$(stat -c '%a' "$WORK/mnt2/home/lordos")" = "700" ] ||

@@ -62,6 +62,7 @@ if [ "$DEEP" = "--deep" ]; then
     for path in \
         ./a20-use-systemd \
         ./etc/a20-locale.conf \
+        ./etc/systemd/system/lordos.service.d/05-a20-on-demand.conf \
         ./usr/local/sbin/a20-locale \
         ./usr/local/bin/a20-locale-switch \
         ./usr/local/sbin/a20-stated
@@ -76,6 +77,13 @@ if [ "$DEEP" = "--deep" ]; then
          $NF ~ /^\.\/home\/lordos\/?$/ { found = 1 }
          END { exit !found }' "$verbose" ||
         die "rootfs lost lordos ownership on /home/lordos"
+    if grep -E '^\./etc/systemd/system/[^/]+\.wants/lordos\.service$' "$list" >/dev/null; then
+        die "rootfs contains an automatic lordos.service enable link"
+    fi
+    tar -I zstd -xOf "$bundle/rootfs.tar.zst" \
+        ./etc/systemd/system/lordos.service.d/05-a20-on-demand.conf |
+        grep -qx 'ConditionPathExists=/run/a20/allow-lordos' ||
+        die "rootfs lost the LordOS on-demand condition"
     if grep -E '^\./(root/\.ssh/authorized_keys|home/lordos/\.ssh/authorized_keys|etc/ssh/ssh_host_|etc/machine-id|var/lib/dbus/machine-id|home/lordos/\.cache)' "$list" >/dev/null; then
         die "rootfs archive contains unsanitized credentials or machine state"
     fi
