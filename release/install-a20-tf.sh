@@ -231,7 +231,11 @@ AVAILABLE_MB=$(df -Pm "$WORK_PARENT" | awk 'NR == 2 { print $4 }')
     die "insufficient scratch space in $WORK_PARENT: ${AVAILABLE_MB} MiB available, need $((ROOTFS_SOURCE_MB + 1024)) MiB"
 
 WORK_ROOT=$(mktemp -d "$WORK_PARENT/a20-rootfs.XXXXXX")
+ROOT_MOUNT=
 cleanup() {
+    if [ -n "$ROOT_MOUNT" ]; then
+        umount "$ROOT_MOUNT" 2>/dev/null || true
+    fi
     rm -rf -- "$WORK_ROOT"
 }
 trap cleanup EXIT HUP INT TERM
@@ -250,19 +254,11 @@ tar --numeric-owner --xattrs --xattrs-include='*' --acls \
     die "extracted rootfs has an unexpected RetroArch entry target"
 [ -f "$ROOTFS_DIR/usr/local/sbin/a20-locale" ] ||
     die "extracted rootfs is missing a20-locale"
-# The release archive stores /swapfile sparsely. Materialize every extent
-# before mkfs.ext4 -d, otherwise swapon rejects the installed file as sparse.
 [ -f "$ROOTFS_DIR/swapfile" ] ||
     die "extracted rootfs is missing /swapfile"
 swap_bytes=$(stat -c '%s' "$ROOTFS_DIR/swapfile")
 [ "$swap_bytes" -ge 2147483648 ] ||
     die "extracted /swapfile is smaller than 2 GiB"
-fallocate -l "$swap_bytes" "$ROOTFS_DIR/swapfile"
-chmod 0600 "$ROOTFS_DIR/swapfile"
-swap_blocks=$(stat -c '%b' "$ROOTFS_DIR/swapfile")
-[ $((swap_blocks * 512)) -ge "$swap_bytes" ] ||
-    die "extracted /swapfile still contains holes"
-mkswap "$ROOTFS_DIR/swapfile" >/dev/null
 
 python3 "$ROOTFS_DIR/usr/local/sbin/a20-locale" \
     --root "$ROOTFS_DIR" set "$LANGUAGE"
@@ -348,6 +344,24 @@ log "creating ext4 rootfs partition (${ROOTFS_MB} MiB source)"
 mkfs.ext4 -q -F -L armbian-rootfs -U "$ROOT_UUID" -m 1 \
     -d "$ROOTFS_DIR" "$P2"
 sync
+e2fsck -fn "$P2" >/dev/null
+ROOT_MOUNT="$WORK_ROOT/mnt-root"
+mkdir -p "$ROOT_MOUNT"
+mount -t ext4 "$P2" "$ROOT_MOUNT"
+# tar --sparse and mkfs.ext4 -d both preserve holes. swapon rejects such a
+# file, so allocate it inside the final ext4 filesystem and recreate its
+# signature before declaring the card ready.
+fallocate -l "$swap_bytes" "$ROOT_MOUNT/swapfile"
+chmod 0600 "$ROOT_MOUNT/swapfile"
+swap_blocks=$(stat -c '%b' "$ROOT_MOUNT/swapfile")
+[ $((swap_blocks * 512)) -ge "$swap_bytes" ] ||
+    die "installed /swapfile still contains holes"
+mkswap "$ROOT_MOUNT/swapfile" >/dev/null
+[ "$(blkid -p -s TYPE -o value "$ROOT_MOUNT/swapfile")" = swap ] ||
+    die "installed /swapfile has no swap signature"
+sync
+umount "$ROOT_MOUNT"
+ROOT_MOUNT=
 e2fsck -fn "$P2" >/dev/null
 debugfs -R 'cat /etc/a20-locale.conf' "$P2" 2>/dev/null |
     grep -qx "A20_LOCALE=$LANGUAGE" ||
