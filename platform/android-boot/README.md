@@ -65,3 +65,4 @@ python3 platform/android-boot/provision-a20-android.py \
 
 `--guard-only` 仍会只读备份设备 env、生成并复算链式 64 KiB 镜像，但不会写 `/dev/block/env` 或
 U-Boot，只更新 `/vendor/bin`、`/vendor/etc/init` 和 `/vendor/etc/a20-env-guard` 中的 guard 资产。
+写入后会逐文件回读 guard 脚本、rc 与链式 env，任一字节不一致都会报错退出。

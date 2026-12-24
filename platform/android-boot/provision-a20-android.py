@@ -161,6 +161,24 @@ def install_guard(adb: list[str], script_dir: pathlib.Path, chain: pathlib.Path)
         f"rm -rf {shlex.quote(remote)}",
     )
 
+    expected = {
+        "/vendor/bin/a20-env-guard.sh":
+            script_dir / "a20-env-guard.sh",
+        "/vendor/etc/init/a20_env_guard.rc":
+            script_dir / "a20_env_guard.rc",
+        "/vendor/etc/a20-env-guard/env-chain-64k.bin": chain,
+    }
+    for remote_path, local_path in expected.items():
+        actual = adb_su(
+            adb,
+            f"cat {shlex.quote(remote_path)}",
+            capture=True,
+        )
+        if actual != local_path.read_bytes():
+            raise RuntimeError(
+                f"Android guard readback verification failed: {remote_path}"
+            )
+
 
 def main() -> int:
     script_dir = pathlib.Path(__file__).resolve().parent

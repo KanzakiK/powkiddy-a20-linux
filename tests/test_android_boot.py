@@ -367,6 +367,7 @@ class AndroidBootTests(unittest.TestCase):
         run_calls: list[list[str]] = []
         su_commands: list[str] = []
         mount_calls: list[list[str]] = []
+        script_dir = pathlib.Path(provision.__file__).parent
 
         def fake_run(cmd, *, capture=False):
             run_calls.append(cmd)
@@ -374,6 +375,14 @@ class AndroidBootTests(unittest.TestCase):
 
         def fake_su(adb, command, *, capture=False):
             su_commands.append(command)
+            if capture and command.startswith("cat /vendor/"):
+                path = command[4:]
+                if path == "/vendor/bin/a20-env-guard.sh":
+                    return (script_dir / "a20-env-guard.sh").read_bytes()
+                if path == "/vendor/etc/init/a20_env_guard.rc":
+                    return (script_dir / "a20_env_guard.rc").read_bytes()
+                if path == "/vendor/etc/a20-env-guard/env-chain-64k.bin":
+                    return chain.read_bytes()
             return b"" if capture else ""
 
         def fake_subprocess_run(cmd, **kwargs):
@@ -392,7 +401,7 @@ class AndroidBootTests(unittest.TestCase):
             ):
                 provision.install_guard(
                     ["adb"],
-                    provision.pathlib.Path(provision.__file__).parent,
+                    script_dir,
                     chain,
                 )
         self.assertEqual(mount_calls[0][:4], ["adb", "shell", "su", "-c"])
@@ -406,7 +415,14 @@ class AndroidBootTests(unittest.TestCase):
             pushed,
             ["a20-env-guard.sh", "a20_env_guard.rc", "env-chain-64k.bin"],
         )
-        self.assertEqual(len(su_commands), 1)
+        copy_commands = [
+            cmd for cmd in su_commands if cmd.startswith("mkdir -p /vendor/bin")
+        ]
+        read_commands = [
+            cmd for cmd in su_commands if cmd.startswith("cat /vendor/")
+        ]
+        self.assertEqual(len(copy_commands), 1)
+        self.assertEqual(len(read_commands), 3)
         for expected in (
             "/vendor/bin/a20-env-guard.sh",
             "/vendor/etc/init/a20_env_guard.rc",
@@ -415,7 +431,41 @@ class AndroidBootTests(unittest.TestCase):
             "chmod 0644",
             "sync",
         ):
-            self.assertIn(expected, su_commands[0])
+            self.assertIn(expected, copy_commands[0])
+
+    def test_install_guard_rejects_readback_mismatch(self) -> None:
+        provision = load_module("a20_provision_guard_bad_readback", PROVISION)
+        script_dir = pathlib.Path(provision.__file__).parent
+
+        def fake_run(cmd, *, capture=False):
+            return b"" if capture else ""
+
+        def fake_su(adb, command, *, capture=False):
+            if capture and command == "cat /vendor/bin/a20-env-guard.sh":
+                return (script_dir / "a20-env-guard.sh").read_bytes()
+            if capture and command == "cat /vendor/etc/init/a20_env_guard.rc":
+                return (script_dir / "a20_env_guard.rc").read_bytes()
+            if capture:
+                return b"wrong guard env"
+            return b"" if capture else ""
+
+        def fake_subprocess_run(cmd, **kwargs):
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            chain = pathlib.Path(tmp) / "env-chain-64k.bin"
+            chain.write_bytes(b"x" * 65536)
+            with (
+                mock.patch.object(provision, "run", fake_run),
+                mock.patch.object(provision, "adb_su", fake_su),
+                mock.patch.object(
+                    provision.subprocess, "run", fake_subprocess_run
+                ),
+            ):
+                with self.assertRaisesRegex(
+                    RuntimeError, "Android guard readback verification failed"
+                ):
+                    provision.install_guard(["adb"], script_dir, chain)
 
     def _run_guard(
         self,
