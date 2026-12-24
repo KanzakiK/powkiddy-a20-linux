@@ -1058,6 +1058,22 @@ class A20Stated:
                 True, timeout=10, unit=AUDIO_USER_SERVICE
             ):
                 return False, "user@1000.service did not start"
+        # A fresh image has no saved ALSA mixer state.  PipeWire may race
+        # the first mixer setup and hit the user unit start limit before
+        # the ALSA route is enabled, so clear the failed state before
+        # bringing the user audio units back up.
+        run_wp(
+            [
+                "systemctl",
+                "--user",
+                "reset-failed",
+                "pipewire.service",
+                "pipewire.socket",
+                "pipewire-pulse.service",
+                "wireplumber.service",
+            ],
+            timeout=10,
+        )
         rc, output = run_wp(
             [
                 "systemctl",
@@ -1294,9 +1310,14 @@ class A20Stated:
             return False, str(exc)
 
     def start_es(self, route):
+        # Apply the ALSA route and SRC switches before PipeWire or ES
+        # open the physical PCM.  On a fresh boot there is no saved
+        # /var/lib/alsa/asound.state to enable these muxes.
+        self.audio_step(self.last_video, time.monotonic(), force=True)
         ok, err = self.ensure_audio_runtime()
         if not ok:
             return False, err
+        self.audio_step(self.last_video, time.monotonic(), force=True)
         unit = self.es_service_name()
         if self.es_compositor == "cage":
             ok, err = self.write_cage_route(route)
@@ -2724,6 +2745,35 @@ pcm.!default {{
             return False, output or f"amixer numid={numid} rc={rc}"
         return True, ""
 
+    def amixer_set_name(self, control, value):
+        rc, output = run_amixer(["sset", control, value])
+        if rc != 0:
+            return False, output or f"amixer sset {control} {value} rc={rc}"
+        return True, ""
+
+    def apply_route_links(self, route):
+        if route not in ("headphones", "speaker", "hdmi"):
+            return False, f"unknown route {route}"
+        # Both PipeWire static sinks exist at once and may probe their
+        # ALSA PCMs during startup.  Keep both DAPM route graphs muxed
+        # correctly; the active route still controls mixer gain/mute.
+        writes = [
+            ("FRDDR_A SRC 1 EN", "on"),
+            ("FRDDR_A SINK 1 SEL", "OUT 0"),
+            ("TDMOUT_A SRC SEL", "IN 0"),
+            ("TOHDMITX", "on"),
+            ("FRDDR_B SRC 1 EN", "on"),
+            ("FRDDR_B SINK 1 SEL", "OUT 1"),
+            ("TDMOUT_B SRC SEL", "IN 1"),
+            ("TOACODEC SRC", "I2S B"),
+            ("TOACODEC OUT EN", "on"),
+        ]
+        for control, value in writes:
+            ok, err = self.amixer_set_name(control, value)
+            if not ok:
+                return False, err
+        return True, ""
+
     def snapshot_route_volume(self, route):
         if route == "headphones":
             volume_id, switch_id = 4, 3
@@ -2762,7 +2812,12 @@ pcm.!default {{
                 (18, switch),
             ]
         elif route == "speaker":
-            writes = [(9, value), (13, switch)]
+            writes = [
+                (4, stereo(200)),
+                (3, "on"),
+                (9, value),
+                (13, switch),
+            ]
         else:
             return False, f"unknown route {route}"
         for numid, val in writes:
@@ -2792,6 +2847,14 @@ pcm.!default {{
             else:
                 self.audio_applied_pcm = target["pcm"]
 
+            mixer_ok = False
+            if pcm_ok:
+                mixer_ok, mixer_err = self.apply_route_links(route)
+                if mixer_ok:
+                    mixer_ok, mixer_err = self.apply_route_volume(route)
+                if not mixer_ok:
+                    errors.append(f"mixer: {mixer_err}")
+
             pw_ok, pw_err = self.set_pipewire_default(target["sink_name"])
             if pw_ok:
                 self.audio_applied_sink = target["sink_name"]
@@ -2801,12 +2864,6 @@ pcm.!default {{
                     self.audio_pw_pending = True
                 else:
                     errors.append(pw_err)
-
-            mixer_ok = False
-            if pcm_ok and not errors:
-                mixer_ok, mixer_err = self.apply_route_volume(route)
-                if not mixer_ok:
-                    errors.append(f"mixer: {mixer_err}")
 
             self.audio_last_error = " | ".join(errors)
             if pcm_ok and mixer_ok and (pw_ok or self.audio_pw_pending) and not errors:

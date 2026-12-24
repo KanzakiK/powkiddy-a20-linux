@@ -101,6 +101,11 @@ grep -qx 'update_initramfs=no' "$ROOTFS_DIR/etc/initramfs-tools/update-initramfs
     printf 'automatic initramfs updates are not disabled\n' >&2
     exit 1
 }
+grep -q '<bool name="ParseGamelistOnly" value="false" />' \
+    "$ROOTFS_DIR/home/lordos/ES-DE/settings/es_settings.xml" || {
+    printf 'ES-DE is not configured to scan ROM directories on a fresh image\n' >&2
+    exit 1
+}
 
 for core in \
     "Beetle PCE Fast/Beetle PCE Fast.opt" \
