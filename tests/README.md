@@ -8,6 +8,8 @@
 - U-Boot 镜像大小、填充和分区规则检查
 - rootfs 清单和服务静态检查
 - A20 运行时 ELF 动态库闭包检查（`verify-runtime-deps.sh`）
+- A20 实机运行契约只读取证（`capture_board_runtime.py` /
+  `board_runtime_probe.py`）
 - rootfs-to-rootfs 静态基线对比（`compare_rootfs_static.py`）
 - 输出产物清单完整性检查
 
