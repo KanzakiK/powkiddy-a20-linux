@@ -250,6 +250,20 @@ tar --numeric-owner --xattrs --xattrs-include='*' --acls \
     die "extracted rootfs has an unexpected RetroArch entry target"
 [ -f "$ROOTFS_DIR/usr/local/sbin/a20-locale" ] ||
     die "extracted rootfs is missing a20-locale"
+# The release archive stores /swapfile sparsely. Materialize every extent
+# before mkfs.ext4 -d, otherwise swapon rejects the installed file as sparse.
+[ -f "$ROOTFS_DIR/swapfile" ] ||
+    die "extracted rootfs is missing /swapfile"
+swap_bytes=$(stat -c '%s' "$ROOTFS_DIR/swapfile")
+[ "$swap_bytes" -ge 2147483648 ] ||
+    die "extracted /swapfile is smaller than 2 GiB"
+fallocate -l "$swap_bytes" "$ROOTFS_DIR/swapfile"
+chmod 0600 "$ROOTFS_DIR/swapfile"
+swap_blocks=$(stat -c '%b' "$ROOTFS_DIR/swapfile")
+[ $((swap_blocks * 512)) -ge "$swap_bytes" ] ||
+    die "extracted /swapfile still contains holes"
+mkswap "$ROOTFS_DIR/swapfile" >/dev/null
+
 python3 "$ROOTFS_DIR/usr/local/sbin/a20-locale" \
     --root "$ROOTFS_DIR" set "$LANGUAGE"
 grep -qx "A20_LOCALE=$LANGUAGE" "$ROOTFS_DIR/etc/a20-locale.conf" ||

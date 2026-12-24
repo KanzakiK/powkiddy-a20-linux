@@ -102,6 +102,16 @@ def _package_installed(report: dict[str, Any], name: str) -> bool:
     return isinstance(value, str) and "install ok installed" in value
 
 
+def _unit_property(raw: Any, key: str) -> str | None:
+    if not isinstance(raw, str):
+        return None
+    prefix = f"{key}="
+    for line in raw.splitlines():
+        if line.startswith(prefix):
+            return line[len(prefix) :]
+    return None
+
+
 def _residue_findings(report: dict[str, Any]) -> dict[str, Any]:
     captured = report.get("development_residue")
     present: list[dict[str, Any]] = []
@@ -469,6 +479,298 @@ def audit_report(
                     "/etc/a20-locale.conf",
                     _file(report, "/etc/a20-locale.conf"),
                     _file_exists(report, "/etc/a20-locale.conf"),
+                    category="candidate_contract",
+                ),
+            ]
+        )
+
+        failed_units = _get(
+            report,
+            "systemd",
+            "failed_units",
+            default=[],
+        )
+        candidate_checks.append(
+            _check(
+                "candidate.no_failed_units",
+                [],
+                failed_units,
+                failed_units == [],
+                category="candidate_contract",
+            )
+        )
+
+        for unit in (
+            "a20-es-de.service",
+            "a20-keytest.service",
+            "a20-cpufreq-axp209.service",
+            "a20-battery.service",
+            "chrony-wait.service",
+        ):
+            state = _unit_property(
+                _get(report, "systemd", "units", unit, default=""),
+                "UnitFileState",
+            )
+            candidate_checks.append(
+                _check(
+                    f"candidate.{unit}.disabled",
+                    "disabled",
+                    state,
+                    state == "disabled",
+                    category="candidate_contract",
+                )
+            )
+
+        for unit in (
+            "a20-stated.service",
+            "a20-gamepad.service",
+            "a20-uinput.service",
+            "a20-cpufreq-schedutil.service",
+            "user@1000.service",
+        ):
+            state = _unit_property(
+                _get(report, "systemd", "units", unit, default=""),
+                "ActiveState",
+            )
+            candidate_checks.append(
+                _check(
+                    f"candidate.{unit}.active",
+                    "active",
+                    state,
+                    state == "active",
+                    category="candidate_contract",
+                )
+            )
+
+        hardware = _get(report, "hardware", default={})
+        if not isinstance(hardware, dict):
+            hardware = {}
+        cpu = hardware.get("cpufreq", {})
+        if not isinstance(cpu, dict):
+            cpu = {}
+        candidate_checks.extend(
+            [
+                _check(
+                    "candidate.cpufreq.governor",
+                    "schedutil",
+                    cpu.get("governor"),
+                    cpu.get("governor") == "schedutil",
+                    category="candidate_contract",
+                ),
+                _check(
+                    "candidate.cpufreq.max_khz",
+                    "1800000",
+                    cpu.get("max_khz"),
+                    cpu.get("max_khz") == "1800000",
+                    category="candidate_contract",
+                ),
+                _check(
+                    "candidate.cpufreq.rate_limit_us",
+                    "100000",
+                    cpu.get("rate_limit_us"),
+                    cpu.get("rate_limit_us") == "100000",
+                    category="candidate_contract",
+                ),
+                _check(
+                    "candidate.cpufreq.opp_table",
+                    [1000000, 1200000, 1404000, 1500000, 1608000, 1704000, 1800000],
+                    cpu.get("available_frequencies"),
+                    cpu.get("available_frequencies")
+                    == [1000000, 1200000, 1404000, 1500000, 1608000, 1704000, 1800000],
+                    category="candidate_contract",
+                ),
+            ]
+        )
+
+        display = hardware.get("display", {})
+        if not isinstance(display, dict):
+            display = {}
+        connectors = display.get("connectors", {})
+        if not isinstance(connectors, dict):
+            connectors = {}
+        connected_enabled = sorted(
+            name
+            for name, info in connectors.items()
+            if isinstance(info, dict)
+            and info.get("status") == "connected"
+            and info.get("enabled") == "enabled"
+        )
+        dsi = connectors.get("DSI-1", {})
+        dsi_modes = dsi.get("modes", []) if isinstance(dsi, dict) else []
+        cage_environments = display.get("cage_environments", [])
+        scanout_guard = any(
+            isinstance(env, dict)
+            and env.get("WLR_SCENE_DISABLE_DIRECT_SCANOUT") == "1"
+            for env in (
+                cage_environments if isinstance(cage_environments, list) else []
+            )
+        )
+        candidate_checks.extend(
+            [
+                _check(
+                    "candidate.display.active_output",
+                    "at least one connected and enabled output",
+                    connected_enabled,
+                    bool(connected_enabled),
+                    category="candidate_contract",
+                ),
+                _check(
+                    "candidate.display.dsi_640x480_mode",
+                    "640x480",
+                    dsi_modes,
+                    "640x480" in dsi_modes,
+                    category="candidate_contract",
+                ),
+                _check(
+                    "candidate.display.direct_scanout_disabled",
+                    "1",
+                    [env for env in cage_environments if isinstance(env, dict)]
+                    if isinstance(cage_environments, list)
+                    else cage_environments,
+                    scanout_guard,
+                    category="candidate_contract",
+                ),
+            ]
+        )
+
+        network = hardware.get("network", {})
+        if not isinstance(network, dict):
+            network = {}
+        hci0 = str(network.get("hci0", ""))
+        candidate_checks.extend(
+            [
+                _check(
+                    "candidate.network.wlan0",
+                    True,
+                    network.get("wlan0_present"),
+                    network.get("wlan0_present") is True,
+                    category="candidate_contract",
+                ),
+                _check(
+                    "candidate.network.hci0_up",
+                    "UP RUNNING",
+                    hci0,
+                    "UP RUNNING" in hci0,
+                    category="candidate_contract",
+                ),
+            ]
+        )
+
+        power = hardware.get("power", {})
+        battery = power.get("axp209-battery", {}) if isinstance(power, dict) else {}
+        candidate_checks.append(
+            _check(
+                "candidate.power.axp209_battery",
+                "present with status",
+                battery,
+                isinstance(battery, dict) and bool(battery.get("status")),
+                category="candidate_contract",
+            )
+        )
+
+        input_info = hardware.get("input", {})
+        input_names = (
+            input_info.get("names", [])
+            if isinstance(input_info, dict)
+            else []
+        )
+        candidate_checks.extend(
+            [
+                _check(
+                    "candidate.input.physical_devices",
+                    ["gpio-keys-polled", "adc-keys"],
+                    input_names,
+                    {"gpio-keys-polled", "adc-keys"}
+                    <= set(input_names if isinstance(input_names, list) else []),
+                    category="candidate_contract",
+                ),
+                _check(
+                    "candidate.input.uinput",
+                    True,
+                    input_info.get("uinput") if isinstance(input_info, dict) else None,
+                    isinstance(input_info, dict)
+                    and input_info.get("uinput") is True,
+                    category="candidate_contract",
+                ),
+            ]
+        )
+
+        user_systemd = hardware.get("user_systemd", {})
+        if not isinstance(user_systemd, dict):
+            user_systemd = {}
+        user_units = user_systemd.get("units", {})
+        if not isinstance(user_units, dict):
+            user_units = {}
+        for unit in (
+            "pipewire.service",
+            "pipewire-pulse.service",
+            "wireplumber.service",
+        ):
+            state = _unit_property(user_units.get(unit), "ActiveState")
+            candidate_checks.append(
+                _check(
+                    f"candidate.user.{unit}",
+                    "active",
+                    state,
+                    state == "active",
+                    category="candidate_contract",
+                )
+            )
+        filter_state = _unit_property(
+            user_units.get("filter-chain.service"),
+            "ActiveState",
+        )
+        wpctl_status = str(user_systemd.get("wpctl_status", ""))
+        candidate_checks.extend(
+            [
+                _check(
+                    "candidate.user.filter_chain_inactive",
+                    "not active",
+                    filter_state,
+                    filter_state != "active",
+                    category="candidate_contract",
+                ),
+                _check(
+                    "candidate.audio.no_echo_cancel",
+                    "no echo-cancel filter graph",
+                    wpctl_status,
+                    "echo-cancel" not in wpctl_status,
+                    category="candidate_contract",
+                ),
+            ]
+        )
+
+        audio = _get(
+            report,
+            "runtime_state",
+            "/run/a20/state/audio.json",
+            "json",
+            default={},
+        )
+        if not isinstance(audio, dict):
+            audio = {}
+        candidate_checks.extend(
+            [
+                _check(
+                    "candidate.audio.pipewire_ready",
+                    False,
+                    audio.get("pipewire_pending"),
+                    audio.get("pipewire_pending") is False,
+                    category="candidate_contract",
+                ),
+                _check(
+                    "candidate.audio.no_last_error",
+                    "",
+                    audio.get("last_error"),
+                    audio.get("last_error") == "",
+                    category="candidate_contract",
+                ),
+                _check(
+                    "candidate.audio.sink_matches_route",
+                    audio.get("expected_sink"),
+                    audio.get("pipewire_sink"),
+                    bool(audio.get("expected_sink"))
+                    and audio.get("pipewire_sink") == audio.get("expected_sink"),
                     category="candidate_contract",
                 ),
             ]

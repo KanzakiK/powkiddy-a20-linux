@@ -109,10 +109,25 @@ SYSTEMD_UNITS = (
     "a20-es-de.service",
     "a20-gamepad.service",
     "a20-uinput.service",
+    "a20-keytest.service",
+    "a20-battery.service",
     "a20-wifi-rebind.service",
+    "a20-cpufreq-schedutil.service",
+    "a20-cpufreq-axp209.service",
+    "a20-zram.service",
     "lordos.service",
     "user@1000.service",
     "NetworkManager.service",
+    "bluetooth.service",
+    "chrony-wait.service",
+    "swapfile.swap",
+)
+
+USER_SYSTEMD_UNITS = (
+    "pipewire.service",
+    "pipewire-pulse.service",
+    "wireplumber.service",
+    "filter-chain.service",
 )
 
 ALLOWED_ENV = (
@@ -551,6 +566,171 @@ def runtime_state_files() -> dict[str, object]:
     return results
 
 
+def failed_system_units() -> list[str]:
+    output = run(
+        [
+            "systemctl",
+            "list-units",
+            "--state=failed",
+            "--plain",
+            "--no-legend",
+            "--no-pager",
+        ]
+    )
+    return sorted(
+        {
+            line.split()[0]
+            for line in output.splitlines()
+            if line.strip()
+        }
+    )
+
+
+def user_systemd_snapshot() -> dict[str, object]:
+    prefix = [
+        "runuser",
+        "-u",
+        "lordos",
+        "--",
+        "env",
+        "XDG_RUNTIME_DIR=/run/user/1000",
+        "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus",
+    ]
+    units: dict[str, str] = {}
+    for unit in USER_SYSTEMD_UNITS:
+        units[unit] = run(
+            prefix
+            + [
+                "systemctl",
+                "--user",
+                "show",
+                unit,
+                "--no-pager",
+                "-p",
+                "Id,LoadState,ActiveState,SubState,UnitFileState",
+            ]
+        )
+    return {
+        "units": units,
+        "wpctl_status": run(prefix + ["wpctl", "status"]),
+    }
+
+
+def _read_attr(path: pathlib.Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return None
+
+
+def cpufreq_snapshot() -> dict[str, object]:
+    policy = pathlib.Path("/sys/devices/system/cpu/cpufreq/policy0")
+    schedutil = pathlib.Path("/sys/devices/system/cpu/cpufreq/schedutil")
+    frequencies = _read_attr(policy / "scaling_available_frequencies") or ""
+    return {
+        "governor": _read_attr(policy / "scaling_governor"),
+        "current_khz": _read_attr(policy / "scaling_cur_freq"),
+        "max_khz": _read_attr(policy / "scaling_max_freq"),
+        "rate_limit_us": _read_attr(schedutil / "rate_limit_us"),
+        "available_frequencies": [
+            int(item)
+            for item in frequencies.split()
+            if item.isdigit()
+        ],
+    }
+
+
+def display_snapshot() -> dict[str, object]:
+    connectors: dict[str, object] = {}
+    for path in sorted(pathlib.Path("/sys/class/drm").glob("card0-*")):
+        if not path.is_dir():
+            continue
+        modes = (_read_attr(path / "modes") or "").splitlines()
+        connectors[path.name.removeprefix("card0-")] = {
+            "status": _read_attr(path / "status"),
+            "enabled": _read_attr(path / "enabled"),
+            "modes": modes[:8],
+        }
+    backlights: dict[str, object] = {}
+    for path in sorted(pathlib.Path("/sys/class/backlight").glob("*")):
+        if not path.is_dir():
+            continue
+        backlights[path.name] = {
+            "brightness": _read_attr(path / "brightness"),
+            "max_brightness": _read_attr(path / "max_brightness"),
+        }
+    cage_environments: list[dict[str, str]] = []
+    for proc in pathlib.Path("/proc").iterdir():
+        if not proc.name.isdigit():
+            continue
+        try:
+            if (proc / "comm").read_text(encoding="ascii").strip() != "cage-a20":
+                continue
+            raw = (proc / "environ").read_bytes()
+        except OSError:
+            continue
+        env: dict[str, str] = {}
+        for item in raw.split(b"\0"):
+            if b"=" not in item:
+                continue
+            key, value = item.split(b"=", 1)
+            key_text = key.decode("utf-8", "replace")
+            if key_text in {
+                "A20_CAGE_OUTPUT",
+                "WLR_DRM_DEVICES",
+                "WLR_RENDERER",
+                "WLR_SCENE_DISABLE_DIRECT_SCANOUT",
+            }:
+                env[key_text] = value.decode("utf-8", "replace")
+        if env:
+            cage_environments.append(env)
+    return {
+        "connectors": connectors,
+        "backlights": backlights,
+        "cage_environments": cage_environments,
+    }
+
+
+def network_snapshot() -> dict[str, object]:
+    return {
+        "wlan0_present": pathlib.Path("/sys/class/net/wlan0").exists(),
+        "iw_wlan0": run(["iw", "dev", "wlan0", "info"]),
+        "hci0": run(["hciconfig", "hci0"]),
+    }
+
+
+def power_snapshot() -> dict[str, object]:
+    supplies: dict[str, object] = {}
+    for path in sorted(pathlib.Path("/sys/class/power_supply").glob("*")):
+        if not path.is_dir():
+            continue
+        values: dict[str, str] = {}
+        for name in ("type", "status", "capacity", "voltage_now", "current_now"):
+            value = _read_attr(path / name)
+            if value is not None:
+                values[name] = value
+        supplies[path.name] = values
+    return supplies
+
+
+def input_snapshot() -> dict[str, object]:
+    names: list[str] = []
+    try:
+        text = pathlib.Path("/proc/bus/input/devices").read_text(
+            encoding="utf-8",
+            errors="replace",
+        )
+    except OSError:
+        text = ""
+    for line in text.splitlines():
+        if line.startswith("N: Name="):
+            names.append(line.split("=", 1)[1].strip().strip('"'))
+    return {
+        "names": names,
+        "uinput": pathlib.Path("/dev/uinput").exists(),
+    }
+
+
 def main() -> int:
     config_layers = {
         "user": config_layer(
@@ -670,6 +850,14 @@ def main() -> int:
             ),
         },
         "systemd": systemd_snapshot(),
+        "hardware": {
+            "cpufreq": cpufreq_snapshot(),
+            "display": display_snapshot(),
+            "network": network_snapshot(),
+            "power": power_snapshot(),
+            "input": input_snapshot(),
+            "user_systemd": user_systemd_snapshot(),
+        },
         "retroarch": {
             "autoconfig": {
                 "configured_dir": configured_autoconfig_dir,
@@ -705,6 +893,7 @@ def main() -> int:
             for path in DEVELOPMENT_RESIDUE_PATHS
         },
     }
+    report["systemd"]["failed_units"] = failed_system_units()
     json.dump(report, sys.stdout, ensure_ascii=False, indent=2, sort_keys=True)
     sys.stdout.write("\n")
     return 0

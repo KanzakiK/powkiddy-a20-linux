@@ -336,6 +336,25 @@ do
     }
 done
 
+for service in a20-es-de a20-keytest a20-cpufreq-axp209 a20-battery chrony-wait; do
+    state=$(chroot "$ROOTFS_DIR" systemctl is-enabled "$service" 2>/dev/null || true)
+    [ "$state" = disabled ] || {
+        printf 'fallback/diagnostic service must stay disabled: %s (%s)\n' \
+            "$service" "$state" >&2
+        exit 1
+    }
+done
+
+[ ! -e "$ROOTFS_DIR/etc/systemd/user/default.target.wants/filter-chain.service" ] || {
+    printf 'echo-cancel filter-chain.service is enabled in the default user session\n' >&2
+    exit 1
+}
+[ ! -e "$ROOTFS_DIR/usr/share/pipewire/pipewire.conf.d/lordos-voice.conf" ] || {
+    printf 'LordOS echo-cancel graph is still loaded by the clean rootfs\n' >&2
+    exit 1
+}
+check_file /usr/share/pipewire/pipewire.conf.d/lordos-voice.conf.a20-disabled
+
 lordos_state=$(chroot "$ROOTFS_DIR" systemctl is-enabled lordos.service \
     2>/dev/null || true)
 [ "$lordos_state" = disabled ] || {
@@ -369,6 +388,22 @@ done
 default_target=$(chroot "$ROOTFS_DIR" systemctl get-default)
 [ "$default_target" = graphical.target ] || {
     printf 'unexpected default target: %s\n' "$default_target" >&2
+    exit 1
+}
+
+[ "$(grep -c '^/swapfile[[:space:]]' "$ROOTFS_DIR/etc/fstab")" -eq 1 ] || {
+    printf 'expected exactly one /swapfile fstab entry\n' >&2
+    exit 1
+}
+check_file /swapfile
+swap_bytes=$(stat -c '%s' "$ROOTFS_DIR/swapfile")
+swap_blocks=$(stat -c '%b' "$ROOTFS_DIR/swapfile")
+[ $((swap_blocks * 512)) -ge "$swap_bytes" ] || {
+    printf 'sparse /swapfile cannot be activated by swapon\n' >&2
+    exit 1
+}
+[ "$(blkid -p -s TYPE -o value "$ROOTFS_DIR/swapfile" 2>/dev/null || true)" = swap ] || {
+    printf '/swapfile does not contain a swap signature\n' >&2
     exit 1
 }
 

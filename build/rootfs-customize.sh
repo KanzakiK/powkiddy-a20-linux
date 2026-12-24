@@ -229,6 +229,17 @@ systemctl enable a20-wifi-rebind.service
 systemctl enable NetworkManager.service
 systemctl enable lord-fand.service lord-netperm.service lordos-text-login.service
 systemctl enable upower.service armbian-led-state.service armbian-console-loglevel.service
+# Keep fallback, legacy and diagnostic units available for explicit use without
+# racing the production Cage/ES session at boot.  This also protects clean
+# builds from inheriting enablement from a previously reused Armbian rootfs.
+systemctl disable \
+    a20-es-de.service \
+    a20-keytest.service \
+    a20-cpufreq-axp209.service \
+    a20-battery.service \
+    chrony-wait.service
+# Keep the LordOS filter-chain unit out of the default user session.
+systemctl --global disable filter-chain.service
 # Keep user@1000 and /run/user/1000 alive across SSH sessions; the Cage
 # Wayland socket and the ES ready marker live there.
 mkdir -p /var/lib/systemd/linger
@@ -245,3 +256,10 @@ systemctl mask suspend.target hibernate.target hybrid-sleep.target sleep.target
 systemctl mask systemd-firstboot.service systemd-networkd-wait-online.service
 systemctl set-default graphical.target
 '
+
+# LordOS ships an echo-cancel graph in PipeWire's global config. On A20 it
+# pulls the analog monitor into HDMI playback and raises the speaker amplifier.
+voice_conf=/usr/share/pipewire/pipewire.conf.d/lordos-voice.conf
+if [ -f "$TARGET$voice_conf" ]; then
+    mv "$TARGET$voice_conf" "$TARGET$voice_conf.a20-disabled"
+fi

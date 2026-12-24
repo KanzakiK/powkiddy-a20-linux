@@ -53,6 +53,15 @@ done
 [ "$(cat "$WORK/mnt2/etc/a20-locale.conf")" = "A20_LOCALE=zh-CN" ]
 [ "$(readlink "$WORK/mnt2/usr/local/bin/retroarch")" = \
   "/usr/local/bin/a20-retroarch" ]
+[ "$(grep -c '^/swapfile[[:space:]]' "$WORK/mnt2/etc/fstab")" -eq 1 ] ||
+    die "installed rootfs lost the /swapfile fstab entry"
+[ -f "$WORK/mnt2/swapfile" ] || die "installed rootfs lost /swapfile"
+swap_bytes=$(stat -c '%s' "$WORK/mnt2/swapfile")
+swap_blocks=$(stat -c '%b' "$WORK/mnt2/swapfile")
+[ $((swap_blocks * 512)) -ge "$swap_bytes" ] ||
+    die "installed /swapfile contains holes and cannot be activated"
+[ "$(blkid -p -s TYPE -o value "$WORK/mnt2/swapfile")" = swap ] ||
+    die "installed /swapfile has no swap signature"
 [ "$(chroot "$WORK/mnt2" /usr/local/sbin/a20-locale status)" = "zh-CN" ]
 [ "$(chroot "$WORK/mnt2" systemctl is-enabled lordos.service \
     2>/dev/null || true)" = "disabled" ] ||

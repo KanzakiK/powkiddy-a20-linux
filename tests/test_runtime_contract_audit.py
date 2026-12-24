@@ -20,7 +20,81 @@ def valid_report() -> dict:
             "model": "Powkiddy A20 (S905D3)",
             "kernel": "6.18.66-ophub",
         },
-        "systemd": {"default_target": "graphical.target"},
+        "systemd": {
+            "default_target": "graphical.target",
+            "failed_units": [],
+            "units": {
+                "a20-es-de.service": "ActiveState=inactive\nUnitFileState=disabled",
+                "a20-keytest.service": "ActiveState=inactive\nUnitFileState=disabled",
+                "a20-cpufreq-axp209.service": (
+                    "ActiveState=inactive\nUnitFileState=disabled"
+                ),
+                "a20-battery.service": "ActiveState=inactive\nUnitFileState=disabled",
+                "chrony-wait.service": "ActiveState=inactive\nUnitFileState=disabled",
+                "a20-stated.service": "ActiveState=active\nUnitFileState=enabled",
+                "a20-gamepad.service": "ActiveState=active\nUnitFileState=enabled",
+                "a20-uinput.service": "ActiveState=active\nUnitFileState=enabled",
+                "a20-cpufreq-schedutil.service": (
+                    "ActiveState=active\nUnitFileState=enabled"
+                ),
+                "user@1000.service": "ActiveState=active\nUnitFileState=static",
+            },
+        },
+        "hardware": {
+            "cpufreq": {
+                "governor": "schedutil",
+                "max_khz": "1800000",
+                "rate_limit_us": "100000",
+                "available_frequencies": [
+                    1000000,
+                    1200000,
+                    1404000,
+                    1500000,
+                    1608000,
+                    1704000,
+                    1800000,
+                ],
+            },
+            "display": {
+                "connectors": {
+                    "DSI-1": {
+                        "status": "connected",
+                        "enabled": "enabled",
+                        "modes": ["640x480"],
+                    }
+                },
+                "cage_environments": [
+                    {"WLR_SCENE_DISABLE_DIRECT_SCANOUT": "1"}
+                ],
+            },
+            "network": {
+                "wlan0_present": True,
+                "hci0": "UP RUNNING",
+            },
+            "power": {
+                "axp209-battery": {
+                    "type": "Battery",
+                    "status": "Charging",
+                }
+            },
+            "input": {
+                "names": [
+                    "gpio-keys-polled",
+                    "adc-keys",
+                    "Microsoft X-Box 360 pad",
+                ],
+                "uinput": True,
+            },
+            "user_systemd": {
+                "units": {
+                    "pipewire.service": "ActiveState=active",
+                    "pipewire-pulse.service": "ActiveState=active",
+                    "wireplumber.service": "ActiveState=active",
+                    "filter-chain.service": "ActiveState=inactive",
+                },
+                "wpctl_status": "A20 Analog dmix\nA20 HDMI dmix",
+            },
+        },
         "commands": {
             "retroarch": {"which": "/usr/local/bin/retroarch"},
             "a20-state": {"which": "/usr/local/bin/a20-state"},
@@ -108,7 +182,17 @@ def valid_report() -> dict:
             "lordos": {"language": "zh-Hans"},
             "wiliwili": {"setting.app_lang": "zh-Hans"},
         },
-        "runtime_state": {"/run/a20/state/ui.json": {"text": "{}"}},
+        "runtime_state": {
+            "/run/a20/state/ui.json": {"text": "{}"},
+            "/run/a20/state/audio.json": {
+                "json": {
+                    "pipewire_pending": False,
+                    "last_error": "",
+                    "expected_sink": "a20-analog-dmix",
+                    "pipewire_sink": "a20-analog-dmix",
+                }
+            },
+        },
         "development_residue": {
             "/root/k618src": {"exists": False},
             "/tmp/a20-build": {"exists": False},
@@ -242,6 +326,57 @@ class RuntimeContractAuditTests(unittest.TestCase):
         self.assertIn("candidate.default_frontend", names)
         self.assertIn("candidate.cage_ready", names)
         self.assertIn("candidate.es_ready", names)
+
+    def test_candidate_rejects_failed_units_and_stale_enablement(self) -> None:
+        report = valid_report()
+        report["systemd"]["failed_units"] = [
+            "a20-es-de.service",
+            "a20-keytest.service",
+        ]
+        report["systemd"]["units"]["a20-es-de.service"] = (
+            "ActiveState=failed\nUnitFileState=enabled"
+        )
+        audit = audit_report(report, mode="candidate")
+        self.assertEqual(audit["status"], "fail")
+        names = {item["name"] for item in audit["violations"]}
+        self.assertIn("candidate.no_failed_units", names)
+        self.assertIn("candidate.a20-es-de.service.disabled", names)
+
+    def test_candidate_rejects_echo_cancel_and_bad_cpu_contract(self) -> None:
+        report = valid_report()
+        report["hardware"]["user_systemd"]["units"]["filter-chain.service"] = (
+            "ActiveState=active"
+        )
+        report["hardware"]["user_systemd"]["wpctl_status"] = (
+            "Filters:\n echo-cancel-888-30"
+        )
+        report["hardware"]["cpufreq"]["rate_limit_us"] = "357"
+        audit = audit_report(report, mode="candidate")
+        self.assertEqual(audit["status"], "fail")
+        names = {item["name"] for item in audit["violations"]}
+        self.assertIn("candidate.user.filter_chain_inactive", names)
+        self.assertIn("candidate.audio.no_echo_cancel", names)
+        self.assertIn("candidate.cpufreq.rate_limit_us", names)
+
+    def test_candidate_accepts_hdmi_docked_route(self) -> None:
+        report = valid_report()
+        report["hardware"]["display"]["connectors"] = {
+            "DSI-1": {
+                "status": "connected",
+                "enabled": "disabled",
+                "modes": ["640x480"],
+            },
+            "HDMI-A-1": {
+                "status": "connected",
+                "enabled": "enabled",
+                "modes": ["1920x1080"],
+            },
+        }
+        audio = report["runtime_state"]["/run/a20/state/audio.json"]["json"]
+        audio["expected_sink"] = "a20-hdmi-dmix"
+        audio["pipewire_sink"] = "a20-hdmi-dmix"
+        audit = audit_report(report, mode="candidate")
+        self.assertEqual(audit["status"], "pass", audit["violations"])
 
 
 if __name__ == "__main__":
