@@ -12,6 +12,9 @@ import sys
 import tempfile
 import unittest
 import zlib
+from contextlib import redirect_stdout
+from io import StringIO
+from unittest import mock
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 BOOT_ENV = REPO_ROOT / "platform/android-boot/build-env.py"
@@ -109,6 +112,254 @@ class AndroidBootTests(unittest.TestCase):
             )
             with self.assertRaises(RuntimeError):
                 provision.verify_uboot(padded, "0" * 32)
+
+    def test_main_dry_run_only_reads_and_writes_local_backup(self) -> None:
+        provision = load_module("a20_provision_dry_run", PROVISION)
+        original = make_env([b"bootcmd=run storeboot"]) + bytes(
+            provision.ENV_SIZE - 65536
+        )
+        remote_calls: list[list[str]] = []
+        real_run = provision.run
+
+        def fake_run(cmd, *, capture=False):
+            if cmd and cmd[0] == "adb":
+                remote_calls.append(cmd)
+                return ""
+            return real_run(cmd, capture=capture)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = pathlib.Path(tmp)
+            uboot = tmp_path / "uboot.bin"
+            uboot.write_bytes(b"\x5a" * provision.UBOOT_SIZE)
+            work = tmp_path / "work"
+            stdout = StringIO()
+            argv = [
+                str(PROVISION),
+                "--work-dir",
+                str(work),
+                "--uboot",
+                str(uboot),
+                "--expected-uboot-md5",
+                hashlib.md5(uboot.read_bytes()).hexdigest(),
+            ]
+            with (
+                mock.patch.object(provision, "run", fake_run),
+                mock.patch.object(provision, "check_root"),
+                mock.patch.object(
+                    provision, "read_env", return_value=original
+                ),
+                mock.patch.object(sys, "argv", argv),
+                redirect_stdout(stdout),
+            ):
+                self.assertEqual(provision.main(), 0)
+            self.assertEqual(
+                remote_calls, [["adb", "get-state"]]
+            )
+            self.assertEqual(
+                (work / "env-original-8m.bin").read_bytes(), original
+            )
+            self.assertEqual(
+                len((work / "env-chain-64k.bin").read_bytes()), 65536
+            )
+            self.assertIn("dry run only", stdout.getvalue())
+
+    def test_main_apply_calls_write_and_guard_install(self) -> None:
+        provision = load_module("a20_provision_apply", PROVISION)
+        original = make_env([b"bootcmd=run storeboot"]) + bytes(
+            provision.ENV_SIZE - 65536
+        )
+        events: list[tuple[str, str]] = []
+        real_run = provision.run
+
+        def fake_run(cmd, *, capture=False):
+            if cmd and cmd[0] == "adb":
+                events.append(("run", " ".join(cmd)))
+                return ""
+            return real_run(cmd, capture=capture)
+
+        def fake_write_chain(adb, work, chain, uboot):
+            events.append(("write", str(chain)))
+
+        def fake_install_guard(adb, script_dir, chain):
+            events.append(("guard", str(chain)))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = pathlib.Path(tmp)
+            uboot = tmp_path / "uboot.bin"
+            uboot.write_bytes(b"\x5a" * provision.UBOOT_SIZE)
+            work = tmp_path / "work"
+            argv = [
+                str(PROVISION),
+                "--work-dir",
+                str(work),
+                "--uboot",
+                str(uboot),
+                "--expected-uboot-md5",
+                hashlib.md5(uboot.read_bytes()).hexdigest(),
+                "--apply",
+                "--install-guard",
+            ]
+            with (
+                mock.patch.object(provision, "run", fake_run),
+                mock.patch.object(provision, "check_root"),
+                mock.patch.object(
+                    provision, "read_env", return_value=original
+                ),
+                mock.patch.object(
+                    provision, "write_chain", side_effect=fake_write_chain
+                ),
+                mock.patch.object(
+                    provision,
+                    "install_guard",
+                    side_effect=fake_install_guard,
+                ),
+                mock.patch.object(sys, "argv", argv),
+                redirect_stdout(StringIO()),
+            ):
+                self.assertEqual(provision.main(), 0)
+        self.assertEqual(events[0], ("run", "adb get-state"))
+        self.assertEqual(
+            [name for name, _ in events], ["run", "write", "guard"]
+        )
+
+    def test_write_chain_writes_and_reads_back_both_regions(self) -> None:
+        provision = load_module("a20_provision_write_chain", PROVISION)
+        chain_bytes = make_env([b"bootcmd=test-chain"])
+        uboot_bytes = b"\xa5" * provision.UBOOT_SIZE
+        remote_files: dict[str, bytes] = {}
+        env_bytes = bytearray(
+            provision.UBOOT_OFFSET_SECTORS * 512 + provision.UBOOT_SIZE
+        )
+
+        def fake_run(cmd, *, capture=False):
+            if len(cmd) >= 4 and cmd[:2] == ["adb", "push"]:
+                remote_files[cmd[3]] = pathlib.Path(cmd[2]).read_bytes()
+            return b"" if capture else ""
+
+        def fake_adb_su(adb, command, *, capture=False):
+            if "of=/dev/block/env" in command and "env-chain" in command:
+                name = command.split("if=", 1)[1].split()[0]
+                env_bytes[:65536] = remote_files[name]
+            elif "of=/dev/block/env" in command and "uboot-v13" in command:
+                name = command.split("if=", 1)[1].split()[0]
+                offset = provision.UBOOT_OFFSET_SECTORS * 512
+                env_bytes[offset:offset + provision.UBOOT_SIZE] = (
+                    remote_files[name]
+                )
+            elif capture and "bs=65536 count=1" in command:
+                return bytes(env_bytes[:65536])
+            elif capture and "skip=128" in command:
+                offset = provision.UBOOT_OFFSET_SECTORS * 512
+                return bytes(env_bytes[offset:offset + provision.UBOOT_SIZE])
+            return b"" if capture else ""
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = pathlib.Path(tmp)
+            chain = tmp_path / "env-chain-64k.bin"
+            uboot = tmp_path / "uboot.bin"
+            chain.write_bytes(chain_bytes)
+            uboot.write_bytes(uboot_bytes)
+            with (
+                mock.patch.object(provision, "run", fake_run),
+                mock.patch.object(provision, "adb_su", fake_adb_su),
+            ):
+                provision.write_chain(["adb"], tmp_path, chain, uboot)
+        self.assertEqual(bytes(env_bytes[:65536]), chain_bytes)
+        offset = provision.UBOOT_OFFSET_SECTORS * 512
+        self.assertEqual(
+            bytes(env_bytes[offset:offset + provision.UBOOT_SIZE]),
+            uboot_bytes,
+        )
+
+    def test_write_chain_rejects_readback_mismatch(self) -> None:
+        provision = load_module("a20_provision_bad_readback", PROVISION)
+        chain_bytes = make_env([b"bootcmd=test-chain"])
+        uboot_bytes = b"\x5a" * provision.UBOOT_SIZE
+        remote_files: dict[str, bytes] = {}
+
+        def fake_run(cmd, *, capture=False):
+            if len(cmd) >= 4 and cmd[:2] == ["adb", "push"]:
+                remote_files[cmd[3]] = pathlib.Path(cmd[2]).read_bytes()
+            return b"" if capture else ""
+
+        def fake_adb_su(adb, command, *, capture=False):
+            if capture and "bs=65536 count=1" in command:
+                return b"X" * 65536
+            if capture and "skip=128" in command:
+                return remote_files[
+                    "/data/local/tmp/a20-provision/uboot-v13-padded.bin"
+                ]
+            return b"" if capture else ""
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = pathlib.Path(tmp)
+            chain = tmp_path / "env-chain-64k.bin"
+            uboot = tmp_path / "uboot.bin"
+            chain.write_bytes(chain_bytes)
+            uboot.write_bytes(uboot_bytes)
+            with (
+                mock.patch.object(provision, "run", fake_run),
+                mock.patch.object(provision, "adb_su", fake_adb_su),
+            ):
+                with self.assertRaisesRegex(
+                    RuntimeError, "64 KiB env readback"
+                ):
+                    provision.write_chain(["adb"], tmp_path, chain, uboot)
+
+    def test_install_guard_remounts_vendor_and_copies_all_assets(self) -> None:
+        provision = load_module("a20_provision_guard", PROVISION)
+        run_calls: list[list[str]] = []
+        su_commands: list[str] = []
+        mount_calls: list[list[str]] = []
+
+        def fake_run(cmd, *, capture=False):
+            run_calls.append(cmd)
+            return b"" if capture else ""
+
+        def fake_su(adb, command, *, capture=False):
+            su_commands.append(command)
+            return b"" if capture else ""
+
+        def fake_subprocess_run(cmd, **kwargs):
+            mount_calls.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            chain = pathlib.Path(tmp) / "env-chain-64k.bin"
+            chain.write_bytes(b"x" * 65536)
+            with (
+                mock.patch.object(provision, "run", fake_run),
+                mock.patch.object(provision, "adb_su", fake_su),
+                mock.patch.object(
+                    provision.subprocess, "run", fake_subprocess_run
+                ),
+            ):
+                provision.install_guard(
+                    ["adb"],
+                    provision.pathlib.Path(provision.__file__).parent,
+                    chain,
+                )
+        self.assertEqual(mount_calls[0][:4], ["adb", "shell", "su", "-c"])
+        self.assertEqual(mount_calls[0][4], "mount -o rw,remount /vendor")
+        pushed = [
+            cmd[2].rsplit("/", 1)[-1]
+            for cmd in run_calls
+            if len(cmd) >= 4 and cmd[:2] == ["adb", "push"]
+        ]
+        self.assertEqual(
+            pushed,
+            ["a20-env-guard.sh", "a20_env_guard.rc", "env-chain-64k.bin"],
+        )
+        self.assertEqual(len(su_commands), 1)
+        for expected in (
+            "/vendor/bin/a20-env-guard.sh",
+            "/vendor/etc/init/a20_env_guard.rc",
+            "/vendor/etc/a20-env-guard/env-chain-64k.bin",
+            "chmod 0755",
+            "chmod 0644",
+            "sync",
+        ):
+            self.assertIn(expected, su_commands[0])
 
 
 if __name__ == "__main__":
