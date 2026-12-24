@@ -96,6 +96,33 @@ def package_map_from_status(status: str) -> dict[str, str]:
     return result
 
 
+def account_map(text: str) -> dict[str, str]:
+    result = {}
+    for line in text.splitlines():
+        parts = line.split(":")
+        if len(parts) >= 7:
+            result[parts[0]] = f"uid={parts[2]} gid={parts[3]} home={parts[5]} shell={parts[6]}"
+    return result
+
+
+def group_map(text: str) -> dict[str, str]:
+    result = {}
+    for line in text.splitlines():
+        parts = line.split(":")
+        if len(parts) >= 4:
+            result[parts[0]] = f"gid={parts[2]} members={parts[3]}"
+    return result
+
+
+def name_size_map(text: str) -> dict[str, str]:
+    result = {}
+    for line in text.splitlines():
+        parts = line.split("\t", 1)
+        if len(parts) == 2:
+            result[parts[0]] = parts[1]
+    return result
+
+
 def compare_dicts(board_data, image_data, *, metadata=False):
     missing = sorted(set(board_data) - set(image_data))
     extra = sorted(set(image_data) - set(board_data))
@@ -150,9 +177,21 @@ def main() -> int:
         ),
     }
 
+    # Accounts and groups (numeric IDs only; password hashes are never read)
+    report["accounts"] = {
+        "passwd": compare_dicts(
+            account_map(board("getent passwd")),
+            account_map(image(f"chroot {IMAGE_ROOT} getent passwd")),
+        ),
+        "group": compare_dicts(
+            group_map(board("getent group")),
+            group_map(image(f"chroot {IMAGE_ROOT} getent group")),
+        ),
+    }
+
     # /etc manifest and content hashes
     find_cmd = (
-        "cd {root}/etc && find . -type f -printf '%P\\t%s\\t%m\\t%u\\t%g\\n' | sort"
+        "cd {root}/etc && find . -type f -printf '%P\\t%s\\t%m\\t%U\\t%G\\n' | sort"
     )
     hash_cmd = (
         "cd {root}/etc && find . -type f -print0 | sort -z | xargs -0 sha256sum"
@@ -171,12 +210,12 @@ def main() -> int:
 
     # /usr/local and selected system/home trees (path + metadata + hashes)
     trees = {
-        "usr_local_manifest": "cd {root}/usr/local && find . -type f -printf '%P\\t%s\\t%m\\t%u\\t%g\\n' | sort",
-        "usr_lib_systemd": "cd {root}/usr/lib/systemd/system && find . -type f -printf '%P\\t%s\\t%m\\t%u\\t%g\\n' | sort",
-        "usr_lib_armbian": "cd {root}/usr/lib/armbian && find . -type f -printf '%P\\t%s\\t%m\\t%u\\t%g\\n' | sort",
-        "home_selected": "cd {root}/home/lordos && find .config/wiliwili .config/flycast .config/retroarch/config .config/lordos .local/share/applications .local/bin Desktop ES-DE/custom_systems ES-DE/settings ES-DE/a20-switch -type f -printf '%p\\t%s\\t%m\\t%u\\t%g\\n' 2>/dev/null | sort",
-        "opt": "cd {root}/opt && find . -maxdepth 4 -type f -printf '%P\\t%s\\t%m\\t%u\\t%g\\n' | sort",
-        "firmware_brcm": "cd {root}/usr/lib/firmware/brcm && find . \\( -type f -o -type l \\) -printf '%P\\t%y\\t%s\\t%m\\t%u\\t%g\\n' 2>/dev/null | sort",
+        "usr_local_manifest": "cd {root}/usr/local && find . -type f -printf '%P\\t%s\\t%m\\t%U\\t%G\\n' | sort",
+        "usr_lib_systemd": "cd {root}/usr/lib/systemd/system && find . -type f -printf '%P\\t%s\\t%m\\t%U\\t%G\\n' | sort",
+        "usr_lib_armbian": "cd {root}/usr/lib/armbian && find . -type f -printf '%P\\t%s\\t%m\\t%U\\t%G\\n' | sort",
+        "home_selected": "cd {root}/home/lordos && find .config/wiliwili .config/flycast .config/retroarch/config .config/lordos .local/share/applications .local/bin Desktop ES-DE/custom_systems ES-DE/settings ES-DE/a20-switch -type f -printf '%p\\t%s\\t%m\\t%U\\t%G\\n' 2>/dev/null | sort",
+        "opt": "cd {root}/opt && find . -maxdepth 4 -type f -printf '%P\\t%s\\t%m\\t%U\\t%G\\n' | sort",
+        "firmware_brcm": "cd {root}/usr/lib/firmware/brcm && find . \\( -type f -o -type l \\) -printf '%P\\t%y\\t%s\\t%m\\t%U\\t%G\\n' 2>/dev/null | sort",
     }
     tree_report = {}
     for name, cmd in trees.items():
@@ -196,6 +235,36 @@ def main() -> int:
             "compare": compare_dicts(board_result, image_result),
         }
     report["trees"] = tree_report
+
+    # Required A20 firmware files (content hashes)
+    firmware_required = {}
+    for rel in [
+        "BCM4345C5.hcd",
+        "brcmfmac43456-sdio.amlogic,sm1.txt",
+        "brcmfmac43456-sdio.bin",
+        "brcmfmac43456-sdio.txt",
+        "brcmfmac43456-sdio.clm_blob",
+    ]:
+        board_hash = board(f"sha256sum /usr/lib/firmware/brcm/{rel}").split()[0]
+        image_hash = image(
+            f"sha256sum {IMAGE_ROOT}/usr/lib/firmware/brcm/{rel}"
+        ).split()[0]
+        firmware_required[rel] = {
+            "board_sha256": board_hash,
+            "image_sha256": image_hash,
+            "match": board_hash == image_hash,
+        }
+    report["firmware_required"] = firmware_required
+
+    # Kernel update modules: list differences; vermagic is checked by verify-rootfs-base.sh.
+    updates_cmd = (
+        "find {root}/lib/modules/6.18.66-ophub/updates -maxdepth 1 -type f "
+        "-printf '%f\\t%s\\n' 2>/dev/null | sort"
+    )
+    report["modules_updates"] = compare_dicts(
+        name_size_map(board(updates_cmd.format(root=""))),
+        name_size_map(image(updates_cmd.format(root=IMAGE_ROOT))),
+    )
 
     # Boot files
     boot_files = [

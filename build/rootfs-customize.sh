@@ -131,18 +131,74 @@ fi
 install -m 0644 "$REPO_ROOT/configs/rootfs/hostname" "$TARGET/etc/hostname"
 install -m 0644 "$REPO_ROOT/configs/rootfs/hosts" "$TARGET/etc/hosts"
 
+access_methods=0
+if [ -n "${A20_AUTHORIZED_KEYS_FILE:-}" ]; then
+    access_methods=1
+fi
+if [ -n "${A20_ROOT_PASSWORD_HASH_FILE:-}" ]; then
+    [ -f "$A20_ROOT_PASSWORD_HASH_FILE" ] || {
+        echo "A20_ROOT_PASSWORD_HASH_FILE not found: $A20_ROOT_PASSWORD_HASH_FILE" >&2
+        exit 1
+    }
+    root_password_hash=$(sed -n '1p' "$A20_ROOT_PASSWORD_HASH_FILE")
+    case "$root_password_hash" in
+        '$1$'*|'$5$'*|'$6$'*|'$y$'*|'$2a$'*|'$2b$'*|'$2y$'*) ;;
+        *)
+            echo "A20_ROOT_PASSWORD_HASH_FILE does not contain a supported crypt(3) hash" >&2
+            exit 1
+            ;;
+    esac
+    printf 'root:%s\n' "$root_password_hash" | chroot "$TARGET" chpasswd -e
+    unset root_password_hash
+    access_methods=1
+fi
+if [ "$access_methods" -eq 0 ] && [ "${A20_ALLOW_NO_LOGIN:-0}" != "1" ]; then
+    echo "refusing to build an image with no root login path; set A20_AUTHORIZED_KEYS_FILE or A20_ROOT_PASSWORD_HASH_FILE" >&2
+    exit 1
+fi
+
+# Match the active A20 baseline where it changes runtime behavior.
+sed -i 's|^#watchdog-device[[:space:]]*=[[:space:]]*/dev/watchdog$|watchdog-device\t\t= /dev/watchdog|' \
+    "$TARGET/etc/watchdog.conf"
+sed -i 's/^COMPRESS=.*/COMPRESS=gzip/' "$TARGET/etc/initramfs-tools/initramfs.conf"
+grep -q '^RESUME=' "$TARGET/etc/initramfs-tools/initramfs.conf" ||
+    printf '\nRESUME=none\n' >> "$TARGET/etc/initramfs-tools/initramfs.conf"
+sed -i 's/^update_initramfs=.*/update_initramfs=no/' \
+    "$TARGET/etc/initramfs-tools/update-initramfs.conf"
+
+sed -i \
+    -e 's/^#Port 22$/Port 22/' \
+    -e 's/^#PermitRootLogin prohibit-password$/PermitRootLogin yes/' \
+    -e 's/^#PubkeyAuthentication yes$/PubkeyAuthentication yes/' \
+    -e 's/^#PasswordAuthentication yes$/PasswordAuthentication yes/' \
+    "$TARGET/etc/ssh/sshd_config"
+
+sed -i 's/^# *en_US.UTF-8 UTF-8$/en_US.UTF-8 UTF-8/' "$TARGET/etc/locale.gen"
+sed -i \
+    -e 's/^#ADD_EXTRA_GROUPS=0$/ADD_EXTRA_GROUPS=1/' \
+    -e 's/^#EXTRA_GROUPS="users"$/EXTRA_GROUPS="audio video plugdev input dialout netdev bluetooth render users games i2c gpio spi"/' \
+    "$TARGET/etc/adduser.conf"
+
 chroot "$TARGET" /bin/sh -c '
 set -eu
+getent group gpio >/dev/null 2>&1 || groupadd --system gpio
+getent group spi >/dev/null 2>&1 || groupadd --system spi
 if ! id lordos >/dev/null 2>&1; then
     useradd -m -u 1000 -s /bin/bash -G audio,video,input,render lordos
 fi
 usermod -aG sudo,audio,video,plugdev,input,kvm,render lordos
+if ! id lordos-greeter >/dev/null 2>&1; then
+    useradd --system --home-dir /var/lib/lordos-greeter --create-home \
+        --shell /usr/sbin/nologin --comment LordOS lordos-greeter
+fi
+usermod -aG audio,video,input,render lordos-greeter
 chown -R lordos:lordos /home/lordos
 chmod 0700 /home/lordos
 chmod 0700 /root/.ssh /home/lordos/.ssh
 chmod 0775 /var/lib/a20 /run/a20
 chown lordos:lordos /var/lib/a20 /run/a20
 chmod 0755 /a20-gadget-init.sh /usr/local/sbin/a20-gadget-init.sh
+locale-gen en_US.UTF-8 >/dev/null
 systemctl enable a20-stated.service a20-gamepad.service a20-uinput.service
 systemctl enable a20-cpufreq-schedutil.service a20-zram.service
 systemctl enable NetworkManager.service

@@ -54,6 +54,9 @@ for path in \
     /etc/sysctl.conf \
     /etc/systemd/system.conf \
     /etc/timezone \
+    /etc/environment \
+    /etc/locale.conf \
+    /etc/securetty \
     /etc/NetworkManager/conf.d/unmanaged-usb0.conf \
     /etc/NetworkManager/conf.d/zz-10-override-wifi-random-mac-disable.conf \
     /etc/NetworkManager/conf.d/zz-20-override-wifi-powersave-disable.conf \
@@ -73,6 +76,31 @@ for path in \
 do
     check_file "$path"
 done
+
+grep -qx 'LORD_GPU=1' "$ROOTFS_DIR/etc/environment" || {
+    printf '/etc/environment missing LORD_GPU=1\n' >&2
+    exit 1
+}
+grep -qx 'PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1' "$ROOTFS_DIR/etc/environment" || {
+    printf '/etc/environment missing PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1\n' >&2
+    exit 1
+}
+grep -qx 'en_US.UTF-8 UTF-8' "$ROOTFS_DIR/etc/locale.gen" || {
+    printf 'en_US.UTF-8 is not enabled in /etc/locale.gen\n' >&2
+    exit 1
+}
+chroot "$ROOTFS_DIR" locale -a | grep -qi '^en_US\.utf8$' || {
+    printf 'en_US.UTF-8 locale was not generated\n' >&2
+    exit 1
+}
+grep -q '^watchdog-device.*/dev/watchdog' "$ROOTFS_DIR/etc/watchdog.conf" || {
+    printf 'watchdog-device is not enabled in /etc/watchdog.conf\n' >&2
+    exit 1
+}
+grep -qx 'update_initramfs=no' "$ROOTFS_DIR/etc/initramfs-tools/update-initramfs.conf" || {
+    printf 'automatic initramfs updates are not disabled\n' >&2
+    exit 1
+}
 
 for core in \
     "Beetle PCE Fast/Beetle PCE Fast.opt" \
@@ -134,6 +162,42 @@ for group in sudo audio video plugdev input kvm render; do
             exit 1
             ;;
     esac
+done
+
+chroot "$ROOTFS_DIR" id lordos-greeter >/dev/null 2>&1 || {
+    printf 'missing LordOS login-screen user: lordos-greeter\n' >&2
+    exit 1
+}
+greeter_groups=$(chroot "$ROOTFS_DIR" id -nG lordos-greeter)
+for group in audio video input render; do
+    case " $greeter_groups " in
+        *" $group "*) ;;
+        *)
+            printf 'lordos-greeter missing group: %s (got %s)\n' \
+                "$group" "$greeter_groups" >&2
+            exit 1
+            ;;
+    esac
+done
+
+root_password_state=$(chroot "$ROOTFS_DIR" passwd -S root | awk '{ print $2 }')
+if [ "$root_password_state" = "L" ] &&
+   [ ! -s "$ROOTFS_DIR/root/.ssh/authorized_keys" ]; then
+    printf 'image has no root login path (locked password and no authorized_keys)\n' >&2
+    exit 1
+fi
+
+for module in a20-axp209-psy a20-spk-ctl meson-vdec amvenc_avc amvenc_hevc; do
+    check_file "/lib/modules/6.18.66-ophub/updates/$module.ko"
+    vermagic=$(chroot "$ROOTFS_DIR" modinfo -F vermagic \
+        "/lib/modules/6.18.66-ophub/updates/$module.ko")
+    [ "$vermagic" = "6.18.66-ophub SMP preempt mod_unload aarch64" ] || {
+        printf 'unexpected vermagic for %s: %s\n' "$module" "$vermagic" >&2
+        exit 1
+    }
+done
+for module in axp20x_battery axp20x_usb_power; do
+    check_file "/lib/modules/6.18.66-ophub/kernel/drivers/power/supply/$module.ko"
 done
 
 for service in a20-stated a20-gamepad a20-uinput a20-cpufreq-schedutil \
