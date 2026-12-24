@@ -224,6 +224,60 @@ class AndroidBootTests(unittest.TestCase):
             [name for name, _ in events], ["run", "write", "guard"]
         )
 
+    def test_main_guard_only_updates_vendor_without_env_write(self) -> None:
+        provision = load_module("a20_provision_guard_only", PROVISION)
+        original = make_env([b"bootcmd=run storeboot"]) + bytes(
+            provision.ENV_SIZE - 65536
+        )
+        events: list[tuple[str, str]] = []
+        real_run = provision.run
+
+        def fake_run(cmd, *, capture=False):
+            if cmd and cmd[0] == "adb":
+                events.append(("run", " ".join(cmd)))
+                return ""
+            return real_run(cmd, capture=capture)
+
+        def fake_write_chain(adb, work, chain, uboot):
+            events.append(("write", str(chain)))
+
+        def fake_install_guard(adb, script_dir, chain):
+            events.append(("guard", str(chain)))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            work = pathlib.Path(tmp) / "work"
+            stdout = StringIO()
+            argv = [
+                str(PROVISION),
+                "--work-dir",
+                str(work),
+                "--apply",
+                "--install-guard",
+                "--guard-only",
+            ]
+            with (
+                mock.patch.object(provision, "run", fake_run),
+                mock.patch.object(provision, "check_root"),
+                mock.patch.object(
+                    provision, "read_env", return_value=original
+                ),
+                mock.patch.object(
+                    provision, "write_chain", side_effect=fake_write_chain
+                ),
+                mock.patch.object(
+                    provision,
+                    "install_guard",
+                    side_effect=fake_install_guard,
+                ),
+                mock.patch.object(sys, "argv", argv),
+                redirect_stdout(stdout),
+            ):
+                self.assertEqual(provision.main(), 0)
+        self.assertEqual(
+            [name for name, _ in events], ["run", "guard"]
+        )
+        self.assertIn("guard-only", stdout.getvalue())
+
     def test_write_chain_writes_and_reads_back_both_regions(self) -> None:
         provision = load_module("a20_provision_write_chain", PROVISION)
         chain_bytes = make_env([b"bootcmd=test-chain"])

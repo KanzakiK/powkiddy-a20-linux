@@ -179,7 +179,17 @@ def main() -> int:
     parser.add_argument("--work-dir", type=pathlib.Path)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--install-guard", action="store_true")
+    parser.add_argument(
+        "--guard-only",
+        action="store_true",
+        help=(
+            "with --install-guard, update /vendor guard assets without "
+            "writing /dev/block/env or mainline U-Boot"
+        ),
+    )
     args = parser.parse_args()
+    if args.guard_only and not args.install_guard:
+        parser.error("--guard-only requires --install-guard")
 
     work = args.work_dir or pathlib.Path(tempfile.mkdtemp(prefix="a20-android-"))
     work.mkdir(parents=True, exist_ok=True)
@@ -193,19 +203,36 @@ def main() -> int:
     backup = work / "env-original-8m.bin"
     backup.write_bytes(original)
     chain = build_chain_env(script_dir, work, original)
-    uboot_md5 = verify_uboot(args.uboot, args.expected_uboot_md5)
+    uboot_md5 = None
+    if not args.guard_only:
+        uboot_md5 = verify_uboot(args.uboot, args.expected_uboot_md5)
 
     print(f"env backup: {backup} (md5={md5(original)})")
     print(f"chain env:  {chain} (md5={md5(chain.read_bytes())})")
-    print(f"U-Boot:     {args.uboot} (md5={uboot_md5})")
-    print(f"targets:    {ENV_DEVICE} offset 0/65536, LBA 128/1679 within env")
+    if args.guard_only:
+        print("guard-only: /vendor guard assets; env and U-Boot are read-only")
+    else:
+        print(f"U-Boot:     {args.uboot} (md5={uboot_md5})")
+        print(
+            f"targets:    {ENV_DEVICE} offset 0/65536, "
+            "LBA 128/1679 within env"
+        )
 
     if not args.apply:
-        print("dry run only; rerun with --apply to write eMMC env")
+        if args.guard_only:
+            print(
+                "dry run only; rerun with --apply --install-guard --guard-only "
+                "to update /vendor guard assets"
+            )
+        else:
+            print("dry run only; rerun with --apply to write eMMC env")
         return 0
 
-    write_chain(adb, work, chain, args.uboot)
-    print("eMMC env and mainline U-Boot written and read back successfully")
+    if not args.guard_only:
+        write_chain(adb, work, chain, args.uboot)
+        print(
+            "eMMC env and mainline U-Boot written and read back successfully"
+        )
 
     if args.install_guard:
         install_guard(adb, script_dir, chain)

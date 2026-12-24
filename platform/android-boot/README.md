@@ -54,3 +54,14 @@ padded 文件的大小与 MD5。它不会在 dry-run 中写任何设备区域。
 默认 U-Boot 路径为 `out/u-boot/uboot-v13-padded.bin`，默认校验 clean build padded MD5
 `bf5ea5cf9743e41f35154f88aa909623`。写 eMMC 前必须确认连接的是原厂 Android 设备；公开文档不包含
 设备原始 env 或固定二进制。
+
+如果设备已经正确配置 env 和主线 U-Boot，只需要更新或修复 `/vendor` 中的 guard，可在明确授权后使用：
+
+```sh
+python3 platform/android-boot/provision-a20-android.py \
+  --apply --install-guard --guard-only \
+  --work-dir "$HOME/a20-guard-update-$(date +%Y%m%d)"
+```
+
+`--guard-only` 仍会只读备份设备 env、生成并复算链式 64 KiB 镜像，但不会写 `/dev/block/env` 或
+U-Boot，只更新 `/vendor/bin`、`/vendor/etc/init` 和 `/vendor/etc/a20-env-guard` 中的 guard 资产。
