@@ -17,6 +17,7 @@
 - rootfs-to-rootfs 静态基线对比（`compare_rootfs_static.py`，包含普通文件、
   符号链接类型与链接目标）
 - 输出产物清单完整性检查
+- 发布包强制第三方许可证文本检查（`test_release_licenses.py`）
 - 改动路径到增量构建/验证闭包的映射检查（`test_verification_gates.py`）
 - 发布包在 15 GiB/64 GiB 稀疏 loop 上的默认凭据、布局和扩容检查
   （`verify-release-install-loop.sh`，需要 root 与 loop 设备）

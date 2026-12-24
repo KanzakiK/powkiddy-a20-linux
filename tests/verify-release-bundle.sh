@@ -38,10 +38,13 @@ for file in \
     out/u-boot/uboot-v13-padded.bin \
     platform/android-boot/provision-a20-android.py \
     platform/android-boot/a20-env-guard.sh \
-    metadata/COMPONENTS.txt metadata/upstream-lock.tsv
+    metadata/COMPONENTS.txt metadata/upstream-lock.tsv \
+    metadata/licenses/third-party/FBNeo-LICENSE.txt
 do
     [ -f "$bundle/$file" ] || die "missing bundle file: $file"
 done
+[ -s "$bundle/metadata/licenses/third-party/FBNeo-LICENSE.txt" ] ||
+    die "missing full FBNeo license text"
 [ -x "$bundle/install-a20-tf.sh" ] ||
     die "installer is not executable"
 

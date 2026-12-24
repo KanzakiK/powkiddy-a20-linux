@@ -87,7 +87,9 @@ The installer is destructive to the selected target device and refuses mounted t
 the original Android eMMC untouched and retain your 128 GB reference backup before testing a
 new card. Third-party components remain under their upstream licenses; redistributing this
 bundle requires keeping the corresponding license notices, source references, and any
-source-offer obligations.
+source-offer obligations. The complete FBNeo license text is bundled at
+`metadata/licenses/third-party/FBNeo-LICENSE.txt`; FBNeo permits non-commercial redistribution
+only and requires source changes to be published.
 
 ## 中文
 
@@ -168,4 +170,5 @@ A20 通过 USB NCM 提供 `192.168.42.1`。默认凭据模式下，用 `lordos` 
 
 安装器会破坏性清空选定目标设备，并拒绝已挂载的目标。测试新卡时应保持原厂 Android eMMC 不变，
 并保留 128 GB 参考卡备份。第三方组件继续遵循各自上游许可证；分发本包时必须保留对应许可证声明、
-源码引用以及适用的源码提供义务。
+源码引用以及适用的源码提供义务。完整 FBNeo 许可证随包放在
+`metadata/licenses/third-party/FBNeo-LICENSE.txt`；FBNeo 只允许非商业分发，并要求公开源码修改。

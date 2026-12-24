@@ -67,7 +67,8 @@ case "$STAGE_PARENT" in
 esac
 mkdir -p "$BUNDLE/boot" "$BUNDLE/out/u-boot" \
     "$BUNDLE/platform/android-boot" "$BUNDLE/metadata/components" \
-    "$BUNDLE/metadata/modules" "$RELEASE_ROOT"
+    "$BUNDLE/metadata/modules" "$BUNDLE/metadata/licenses/third-party" \
+    "$RELEASE_ROOT"
 
 SANITIZED_ROOTFS="$STAGE_PARENT/.rootfs-sanitized"
 cp -a --reflink=auto "$ROOTFS_DIR" "$SANITIZED_ROOTFS"
@@ -124,6 +125,8 @@ cp "$REPO_ROOT"/manifests/components/*.toml \
     "$BUNDLE/metadata/components/"
 cp "$REPO_ROOT"/manifests/modules/*.toml \
     "$BUNDLE/metadata/modules/"
+cp "$REPO_ROOT"/LICENSES/third-party/* \
+    "$BUNDLE/metadata/licenses/third-party/"
 python3 - "$REPO_ROOT" "$BUNDLE/metadata/COMPONENTS.txt" <<'PY'
 import pathlib
 import sys
