@@ -8,6 +8,7 @@
 - U-Boot 镜像大小、填充和分区规则检查
 - rootfs 清单和服务静态检查
 - A20 运行时 ELF 动态库闭包检查（`verify-runtime-deps.sh`）
+- rootfs-to-rootfs 静态基线对比（`compare_rootfs_static.py`）
 - 输出产物清单完整性检查
 
 热重启、冷启动、显示和音频验收继续在实体 A20 上按项目启动门禁执行。
