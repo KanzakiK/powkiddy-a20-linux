@@ -456,6 +456,15 @@ class AndroidBootTests(unittest.TestCase):
                 (state_md5 / "guard.log").read_text(),
             )
 
+            state_oversize = root / "state-oversize"
+            image.write_bytes(chain + b"\x00")
+            self._run_guard(dev, image, state_oversize)
+            self.assertEqual(dev.read_bytes(), original)
+            self.assertIn(
+                "ERROR missing_or_bad_image",
+                (state_oversize / "guard.log").read_text(),
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
