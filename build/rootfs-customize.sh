@@ -22,6 +22,8 @@ install -m 0644 "$REPO_ROOT/configs/apt/lordos-archive-keyring.gpg" \
     "$TARGET/usr/share/keyrings/"
 install -m 0644 "$REPO_ROOT/configs/apt/"*.sources \
     "$TARGET/etc/apt/sources.list.d/"
+install -m 0644 "$REPO_ROOT/configs/apt/99a20-fast-indexes.conf" \
+    "$TARGET/etc/apt/apt.conf.d/"
 
 if [ "${A20_SKIP_PACKAGE_INSTALL:-0}" != "1" ]; then
     awk 'NF && $1 !~ /^#/ { print $1 }' \

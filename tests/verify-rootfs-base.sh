@@ -54,6 +54,7 @@ for path in \
     /etc/sysctl.conf \
     /etc/systemd/system.conf \
     /etc/timezone \
+    /etc/apt/apt.conf.d/99a20-fast-indexes.conf \
     /etc/environment \
     /etc/locale.conf \
     /etc/securetty \

@@ -31,3 +31,4 @@
   产物集中写入被忽略的 `out/`。Linux 构建默认产出完整 `Image + modules` 和 `Module.symvers`。
 - `run_chroot` 对 WSL 悬空 `/etc/resolv.conf` 自动回退到 `/run/systemd/resolve/resolv.conf`，
   临时替换后恢复 rootfs 的 systemd 符号链接。
+- rootfs 的 `99a20-fast-indexes.conf` 禁用 apt Contents/翻译索引，组件构建不再重复下载大索引。
