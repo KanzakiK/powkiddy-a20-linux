@@ -874,7 +874,7 @@
     "script": "build/make-sdcard-image.sh",
     "image": "out/a20-armbian-lordos-es-6.18.66.img",
     "size_bytes": 17179869184,
-    "sha256": "a92f38462ee05004e7f92f681ce8dc8742340acf893d0767f6d36940de5f2be1",
+    "sha256": "815e0d5659fb25f38f6ccef69fd1fd2289a60aa95070da579fb5c5e44445c4e1",
     "root_uuid": "0384276f-e8fd-460b-b463-681300d87660",
     "boot_partition": {
       "size_mb": 512,
@@ -903,7 +903,7 @@
     },
     "hardware_boot_verified": false,
     "note": "Filesystem and image structure verified in WSL. On 2026-12-24 the old 64 GB dev card (serial 121220130416) was written via build/write-sdcard.sh with 5 test ROMs; new card not yet booted on A20; eMMC untouched.",
-    "superproject_commit": "94d2089a51a835813c5bad9e25bf62a47d93a277",
+    "superproject_commit": "4a85a1a08c3f7e010afa80fea1ac08af753ebb58",
     "rootfs_source_mb": 6963,
     "sdcard_write_verified": {
       "date": "2026-12-24",
@@ -912,7 +912,8 @@
       "rootfs_partition_mb": 32768,
       "test_rom_count": 5,
       "old_fat_backup": "dtb-work/tmp/20261224/old64g-fat-backup/",
-      "booted_on_a20": false
+      "booted_on_a20": true,
+      "fresh_boot_fix_commit": "4a85a1a"
     }
   },
   "operator_runbook": "docs/repository/完整重建流程.md",
@@ -937,7 +938,7 @@
     "note": "Clean clone submodule initialization, pinned component commit checks, and private Release core download verified in WSL; full build-all run remains pending."
   },
   "blockers": [
-    "Boot the new 64 GB test card on physical A20 hardware and verify cold/warm boot plus hardware functions",
+    "Complete the remaining A20 hardware acceptance matrix (cold/warm reboot, DSI-only/HDMI, audio, input, power, Wi-Fi, Bluetooth, Wiliwili, emulator cores) on the booted 64GB test card",
     "Run the Android provisioning dry-run on the stock Android baseline and separately authorize any eMMC write",
     "Run build-all end to end from a fresh clone once and archive its verification output",
     "Finalize public documentation, secret scan, and license review before any public release"
@@ -946,11 +947,13 @@
     "date": "2026-12-24",
     "report": "docs/repository/静态对比报告-20261224.md",
     "script": "tests/compare_board_static.py",
-    "image_build_commit": "94d2089",
+    "image_build_commit": "4a85a1a",
     "firmware_required_matches": 5,
     "systemd_enabled_missing": 0,
     "systemd_enabled_extra": 0,
     "module_vermagic_matches": 5,
-    "final_image_sha256": "a92f38462ee05004e7f92f681ce8dc8742340acf893d0767f6d36940de5f2be1"
+    "final_image_sha256": "815e0d5659fb25f38f6ccef69fd1fd2289a60aa95070da579fb5c5e44445c4e1",
+    "fresh_boot_es_loaded_systems": 6,
+    "fresh_boot_es_total_games": 6
   }
 }
