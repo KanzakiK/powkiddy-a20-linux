@@ -72,7 +72,8 @@ for path in \
     /etc/initramfs-tools/hooks/edid \
     /usr/lib/systemd/system/serial-getty@.service.d/10-term.conf \
     /usr/lib/systemd/system/systemd-modules-load.service.d/10-timeout.conf \
-    /home/lordos/.local/share/applications/a20-switch-es.desktop
+    /home/lordos/.local/share/applications/a20-switch-es.desktop \
+    "/home/lordos/.config/retroarch/autoconfig/Microsoft X-Box 360 pad.cfg"
 do
     check_file "$path"
 done
@@ -116,6 +117,16 @@ if grep -q '^Before=NetworkManager.service$' \
     printf 'Wi-Fi recovery service must not delay NetworkManager\n' >&2
     exit 1
 fi
+grep -q '^joypad_autoconfig_dir = "/home/lordos/.config/retroarch/autoconfig"$' \
+    "$ROOTFS_DIR/etc/a20-retroarch.cfg" || {
+    printf 'RetroArch autoconfig must use the user-writable directory\n' >&2
+    exit 1
+}
+grep -q '^core_info_cache_enable = "false"$' \
+    "$ROOTFS_DIR/etc/a20-retroarch.cfg" || {
+    printf 'RetroArch core-info cache must be disabled for the read-only system tree\n' >&2
+    exit 1
+}
 
 for core in \
     "Beetle PCE Fast/Beetle PCE Fast.opt" \

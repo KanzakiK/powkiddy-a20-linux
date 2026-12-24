@@ -57,6 +57,7 @@ install_tree_files() {
 
 install_tree_files "$REPO_ROOT/platform/rootfs-overlay/etc" "$TARGET/etc" 0644
 install_tree_files "$REPO_ROOT/platform/rootfs-overlay/home" "$TARGET/home" 0644
+rm -f "$TARGET/etc/a20-retroarch/autoconfig/Microsoft X-Box 360 pad.cfg"
 chmod 0755 "$TARGET/etc/rc.local" \
     "$TARGET/etc/custom_service/start_service.sh" \
     "$TARGET/etc/initramfs/post-update.d/99-uboot" \
