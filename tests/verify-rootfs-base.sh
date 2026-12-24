@@ -55,6 +55,7 @@ for path in \
     /etc/systemd/system.conf \
     /etc/timezone \
     /etc/apt/apt.conf.d/99a20-fast-indexes.conf \
+    /etc/a20-locale.conf \
     /opt/a20/es-de/LICENSE \
     /opt/a20/es-de/licenses/ICU \
     /usr/share/libretro/assets/rgui/font/bitmap10x10_chn.bin \
@@ -97,6 +98,10 @@ grep -qx 'en_US.UTF-8 UTF-8' "$ROOTFS_DIR/etc/locale.gen" || {
 }
 chroot "$ROOTFS_DIR" locale -a | grep -qi '^en_US\.utf8$' || {
     printf 'en_US.UTF-8 locale was not generated\n' >&2
+    exit 1
+}
+chroot "$ROOTFS_DIR" locale -a | grep -qi '^zh_CN\.utf8$' || {
+    printf 'zh_CN.UTF-8 locale was not generated\n' >&2
     exit 1
 }
 grep -q '^watchdog-device.*/dev/watchdog' "$ROOTFS_DIR/etc/watchdog.conf" || {
@@ -145,6 +150,52 @@ grep -qx 'user_language = "12"' \
 grep -qx 'assets_directory = "/usr/share/libretro/assets"' \
     "$ROOTFS_DIR/etc/a20-retroarch.cfg" || {
     printf 'RetroArch must resolve RGUI assets from the managed system tree\n' >&2
+    exit 1
+}
+grep -qx 'A20_LOCALE=zh-CN' "$ROOTFS_DIR/etc/a20-locale.conf" || {
+    printf 'unexpected managed A20 locale state\n' >&2
+    exit 1
+}
+grep -qx 'LANG=en_US.UTF-8' "$ROOTFS_DIR/etc/locale.conf" || {
+    printf 'managed locale switch must preserve the regional LANG baseline\n' >&2
+    exit 1
+}
+grep -qx 'LANGUAGE=zh_CN' "$ROOTFS_DIR/etc/locale.conf" || {
+    printf 'system message language is not Chinese\n' >&2
+    exit 1
+}
+grep -qx 'LC_MESSAGES=zh_CN.UTF-8' "$ROOTFS_DIR/etc/locale.conf" || {
+    printf 'system LC_MESSAGES is not Chinese\n' >&2
+    exit 1
+}
+locale_state=$(chroot "$ROOTFS_DIR" /usr/local/sbin/a20-locale status)
+[ "$locale_state" = "zh-CN" ] || {
+    printf 'a20-locale status returned: %s\n' "$locale_state" >&2
+    exit 1
+}
+grep -q '"language": "zh-Hans"' \
+    "$ROOTFS_DIR/home/lordos/.config/lordos/settings.json" || {
+    printf 'LordOS language is not synchronized\n' >&2
+    exit 1
+}
+grep -q '"loginLanguage": "zh-Hans"' \
+    "$ROOTFS_DIR/home/lordos/.config/lordos/settings.json" || {
+    printf 'LordOS login language is not synchronized\n' >&2
+    exit 1
+}
+grep -q '<string name="ApplicationLanguage" value="zh_CN" />' \
+    "$ROOTFS_DIR/home/lordos/ES-DE/settings/es_settings.xml" || {
+    printf 'ES-DE application language is not synchronized\n' >&2
+    exit 1
+}
+grep -q '<string name="ThemeLanguage" value="zh_CN" />' \
+    "$ROOTFS_DIR/home/lordos/ES-DE/settings/es_settings.xml" || {
+    printf 'ES-DE theme language is not synchronized\n' >&2
+    exit 1
+}
+grep -q '"app_lang": "zh-Hans"' \
+    "$ROOTFS_DIR/home/lordos/.config/wiliwili/wiliwili_config.json" || {
+    printf 'Wiliwili language is not synchronized\n' >&2
     exit 1
 }
 
@@ -310,6 +361,7 @@ for file in \
     /opt/a20/retroarch-gles3/bin/retroarch \
     /usr/local/bin/a20-flycast \
     /usr/local/bin/a20-ppsspp \
+    /usr/local/sbin/a20-locale \
     /usr/local/sbin/a20-wifi-rebind
 do
     check_file "$file"

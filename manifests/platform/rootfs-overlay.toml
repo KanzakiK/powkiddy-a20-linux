@@ -20,6 +20,8 @@ files = [
   { path = "etc/udev/rules.d/61-mutter-ignore-etnaviv.rules", sha256 = "05a27f0a9755a2040de841f718baf84f583da40b09e44a2eaeef0ba8293b841f" },
   { path = "etc/udev/rules.d/71-lordos-kvm.rules", sha256 = "d2ba658c808128731e43a812233239fc25f4f8e40591198c26f243ef0e5ddcc9" },
   { path = "etc/a20/es-compositor", sha256 = "50ea31e8efd48090c3ead1cd1b6bccbfd9476c9a16a88c5c8fffc85d7dda2d7b" },
+  { path = "etc/a20-locale.conf", sha256 = "7bd5a2869482551614c9c7095ff103a7a9aa8e22d5f8f797e4fd80b3814e1c7d" },
+  { path = "etc/locale.conf", sha256 = "dc6184d47a51e6f4c4a575cdfdbaec0a9ac6dce18035fd47ad3d64ac1a91ba97" },
   { path = "etc/a20-retroarch.cfg", sha256 = "62a45d3dc9ef2a71d8e0b27c744c9fc28dd7638476ca2457b89bc2e05e3765e2" },
   { path = "etc/a20-retroarch-hw-gl.cfg", sha256 = "fef6674c97ae2bb6563cf0f240f71c8fb77e2842415ac99f8ca3c97a37423795" },
   { path = "etc/a20-retroarch-sw-gl.cfg", sha256 = "fef6674c97ae2bb6563cf0f240f71c8fb77e2842415ac99f8ca3c97a37423795" },

@@ -16,5 +16,6 @@ scripts = [
   { source = "platform/scripts/a20-cpufreq-axp209-init", install = "/usr/local/sbin/a20-cpufreq-axp209-init", sha256 = "4508537615a64665b16369214a2ad45b2d3f61a77825f189029b56e4d1b0ec6a" },
   { source = "platform/scripts/a20-battery-link.sh", install = "/usr/local/sbin/a20-battery-link.sh", sha256 = "08c2ae96eaed693e214e0f5ed7d5efaf52cede1aa13ddbc2b3e90e68bf7b62a9" },
   { source = "platform/scripts/a20-zram-setup.sh", install = "/usr/local/sbin/a20-zram-setup.sh", sha256 = "1b774a0751f07c404a1a527d2434f8e750829111cce4b5caf641426cadac14db" },
-  { source = "platform/scripts/a20-usb-mode", install = "/usr/local/sbin/a20-usb-mode", sha256 = "49c46898f0b65321f65cb4e51b3f99937dfd33391a7c1f44c1ab3514a7a8c363", active = false, role = "experimental" },
+  { source = "platform/scripts/a20-locale", install = "/usr/local/sbin/a20-locale", sha256 = "236af1f710cfd704a129e6a9f5698214bea72decfebba06cf48d4d1dd082fbbc" },
+  { source = "platform/scripts/a20-usb-mode", install = "/usr/local/sbin/a20-usb-mode", sha256 = "92599406b7d546c0113069d21cf03b2668bde869694f4fac842092f31204d9b8", active = false, role = "experimental" },
 ]

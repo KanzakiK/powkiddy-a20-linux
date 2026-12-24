@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""Apply the A20 interface language to managed per-component settings."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import re
+import sys
+
+try:
+    import pwd
+except ImportError:
+    pwd = None
+
+STATE_PATH = "/etc/a20-locale.conf"
+
+PROFILES = {
+    "zh-CN": {
+        "language": "zh_CN",
+        "lc_messages": "zh_CN.UTF-8",
+        "lordos": "zh-Hans",
+        "lordos_fallback": "en",
+        "es_de": "zh_CN",
+        "scraper": "zh",
+        "retroarch": "12",
+        "wiliwili": "zh-Hans",
+    },
+    "en-US": {
+        "language": "en",
+        "lc_messages": "en_US.UTF-8",
+        "lordos": "en",
+        "lordos_fallback": "zh-Hans",
+        "es_de": "en_US",
+        "scraper": "en",
+        "retroarch": "0",
+        "wiliwili": "en-US",
+    },
+}
+
+
+def rooted(root: pathlib.Path, absolute_path: str) -> pathlib.Path:
+    return root / absolute_path.lstrip("/")
+
+
+def owner_for(path: pathlib.Path, root: pathlib.Path) -> tuple[int, int] | None:
+    if path.exists():
+        info = path.stat()
+        return info.st_uid, info.st_gid
+    if root.resolve() != pathlib.Path("/"):
+        return None
+    if "/home/lordos/" in str(path) and pwd is not None:
+        user = pwd.getpwnam("lordos")
+        return user.pw_uid, user.pw_gid
+    return None
+
+
+def atomic_write(
+    path: pathlib.Path,
+    text: str,
+    *,
+    root: pathlib.Path,
+    default_mode: int = 0o644,
+) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    owner = owner_for(path, root)
+    mode = (
+        path.stat().st_mode & 0o777
+        if path.exists() and not path.is_symlink()
+        else default_mode
+    )
+    tmp = path.with_name(f".{path.name}.a20-locale.tmp")
+    try:
+        with tmp.open("w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(tmp, mode)
+        if owner is not None and hasattr(os, "chown"):
+            os.chown(tmp, owner[0], owner[1])
+        os.replace(tmp, path)
+    finally:
+        try:
+            tmp.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def update_env_text(text: str, updates: dict[str, str]) -> str:
+    remaining = dict(updates)
+    output: list[str] = []
+    for raw_line in text.splitlines():
+        line = raw_line
+        if line and not line.lstrip().startswith("#") and "=" in line:
+            key = line.split("=", 1)[0].strip()
+            if key in remaining:
+                line = f"{key}={remaining.pop(key)}"
+        output.append(line)
+    for key, value in remaining.items():
+        output.append(f"{key}={value}")
+    return "\n".join(output).rstrip("\n") + "\n"
+
+
+def update_env_file(
+    path: pathlib.Path,
+    updates: dict[str, str],
+    *,
+    root: pathlib.Path,
+) -> None:
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    atomic_write(path, update_env_text(text, updates), root=root)
+
+
+def link_in_root(root: pathlib.Path, path: pathlib.Path) -> pathlib.Path | None:
+    if not path.is_symlink():
+        return None
+    raw_target = os.readlink(path)
+    if os.path.isabs(raw_target):
+        candidate = rooted(root, raw_target)
+    else:
+        candidate = path.parent / raw_target
+    return pathlib.Path(os.path.normpath(str(candidate)))
+
+
+def update_json_file(
+    path: pathlib.Path,
+    mutate,
+    *,
+    root: pathlib.Path,
+) -> None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        data = {}
+    if not isinstance(data, dict):
+        raise ValueError(f"expected a JSON object: {path}")
+    mutate(data)
+    atomic_write(
+        path,
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+        root=root,
+    )
+
+
+def update_es_settings(
+    path: pathlib.Path,
+    profile: dict[str, str],
+    *,
+    root: pathlib.Path,
+) -> None:
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = '<?xml version="1.0"?>\n'
+    wanted = {
+        "ApplicationLanguage": profile["es_de"],
+        "ThemeLanguage": profile["es_de"],
+        "ScraperLanguage": profile["scraper"],
+    }
+    seen: set[str] = set()
+    output: list[str] = []
+    for line in text.splitlines():
+        for name, value in wanted.items():
+            pattern = re.compile(
+                rf'^(\s*<string\s+name="{re.escape(name)}"\s+'
+                rf'value=")[^"]*("\s*/>\s*)$'
+            )
+            if pattern.match(line):
+                line = pattern.sub(rf"\g<1>{value}\g<2>", line)
+                seen.add(name)
+                break
+        output.append(line)
+    for name, value in wanted.items():
+        if name not in seen:
+            output.append(f'<string name="{name}" value="{value}" />')
+    atomic_write(path, "\n".join(output).rstrip("\n") + "\n", root=root)
+
+
+def update_retroarch(
+    path: pathlib.Path,
+    profile: dict[str, str],
+    *,
+    root: pathlib.Path,
+) -> None:
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    lines = text.splitlines()
+    replaced = False
+    for index, line in enumerate(lines):
+        if re.match(r"^\s*user_language\s*=", line):
+            lines[index] = f'user_language = "{profile["retroarch"]}"'
+            replaced = True
+    if not replaced:
+        lines.append(f'user_language = "{profile["retroarch"]}"')
+    atomic_write(path, "\n".join(lines).rstrip("\n") + "\n", root=root)
+
+
+def apply_profile(root: pathlib.Path, code: str) -> None:
+    profile = PROFILES[code]
+    etc_locale = rooted(root, "/etc/locale.conf")
+    message_env = {
+        "LANGUAGE": profile["language"],
+        "LC_MESSAGES": profile["lc_messages"],
+    }
+    update_env_file(etc_locale, message_env, root=root)
+
+    default_locale = rooted(root, "/etc/default/locale")
+    resolved_default = link_in_root(root, default_locale)
+    if resolved_default != etc_locale:
+        update_env_file(default_locale, message_env, root=root)
+
+    update_env_file(
+        rooted(root, "/home/lordos/.config/locale.conf"),
+        message_env,
+        root=root,
+    )
+
+    def update_lordos(data: dict[str, object]) -> None:
+        selected = profile["lordos"]
+        existing = data.get("languages")
+        languages = (
+            [str(item) for item in existing if isinstance(item, str)]
+            if isinstance(existing, list)
+            else [selected, profile["lordos_fallback"]]
+        )
+        ordered = [selected]
+        for item in languages:
+            if item not in ordered:
+                ordered.append(item)
+        if profile["lordos_fallback"] not in ordered:
+            ordered.append(profile["lordos_fallback"])
+        data["language"] = selected
+        data["languages"] = ordered
+        data["loginLanguage"] = selected
+
+    update_json_file(
+        rooted(root, "/home/lordos/.config/lordos/settings.json"),
+        update_lordos,
+        root=root,
+    )
+    update_es_settings(
+        rooted(root, "/home/lordos/ES-DE/settings/es_settings.xml"),
+        profile,
+        root=root,
+    )
+    update_retroarch(
+        rooted(root, "/etc/a20-retroarch.cfg"),
+        profile,
+        root=root,
+    )
+
+    def update_wiliwili(data: dict[str, object]) -> None:
+        setting = data.get("setting")
+        if not isinstance(setting, dict):
+            setting = {}
+            data["setting"] = setting
+        setting["app_lang"] = profile["wiliwili"]
+
+    update_json_file(
+        rooted(root, "/home/lordos/.config/wiliwili/wiliwili_config.json"),
+        update_wiliwili,
+        root=root,
+    )
+    update_env_file(
+        rooted(root, STATE_PATH),
+        {"A20_LOCALE": code},
+        root=root,
+    )
+
+
+def read_state(root: pathlib.Path) -> str | None:
+    path = rooted(root, STATE_PATH)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    for line in text.splitlines():
+        if line.startswith("A20_LOCALE="):
+            value = line.split("=", 1)[1].strip()
+            return value if value in PROFILES else None
+    return None
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--root",
+        type=pathlib.Path,
+        default=pathlib.Path("/"),
+        help="alternate rootfs for offline image preparation and tests",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    status_parser = subparsers.add_parser("status")
+    status_parser.add_argument("--json", action="store_true")
+    set_parser = subparsers.add_parser("set")
+    set_parser.add_argument("locale", choices=sorted(PROFILES))
+    args = parser.parse_args(argv[1:])
+    root = args.root.resolve()
+
+    if args.command == "status":
+        code = read_state(root)
+        if code is None:
+            print("no valid A20 locale state", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps({"locale": code, **PROFILES[code]}, sort_keys=True))
+        else:
+            print(code)
+        return 0
+
+    if root == pathlib.Path("/") and os.geteuid() != 0:
+        print("a20-locale set requires root on the live rootfs", file=sys.stderr)
+        return 1
+    try:
+        apply_profile(root, args.locale)
+    except (OSError, ValueError) as exc:
+        print(f"a20-locale: {exc}", file=sys.stderr)
+        return 1
+    print(f"locale={args.locale}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

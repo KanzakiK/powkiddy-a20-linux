@@ -100,6 +100,7 @@ for file in "$REPO_ROOT"/platform/input/*.py; do
     install -m 0755 "$file" "$TARGET/usr/local/sbin/${file##*/}"
 done
 for file in "$REPO_ROOT"/platform/scripts/*; do
+    [ -f "$file" ] || continue
     name=${file##*/}
     case "$name" in
         README.md) continue ;;
@@ -131,6 +132,11 @@ for file in "$REPO_ROOT"/platform/services/*.service; do
 done
 install_tree_files "$REPO_ROOT/platform/power-overlay/assets" \
     "$TARGET/usr/local/share/a20-power-overlay" 0644
+
+# Keep both supported interface locales generated. The managed state below
+# changes messages/language without replacing the user's regional formats.
+python3 "$REPO_ROOT/platform/scripts/a20-locale" \
+    --root "$TARGET" set zh-CN
 
 if [ -n "${A20_AUTHORIZED_KEYS_FILE:-}" ]; then
     if [ ! -f "$A20_AUTHORIZED_KEYS_FILE" ]; then
@@ -186,7 +192,10 @@ sed -i \
     -e 's/^#PasswordAuthentication yes$/PasswordAuthentication yes/' \
     "$TARGET/etc/ssh/sshd_config"
 
-sed -i 's/^# *en_US.UTF-8 UTF-8$/en_US.UTF-8 UTF-8/' "$TARGET/etc/locale.gen"
+sed -i \
+    -e 's/^# *en_US.UTF-8 UTF-8$/en_US.UTF-8 UTF-8/' \
+    -e 's/^# *zh_CN.UTF-8 UTF-8$/zh_CN.UTF-8 UTF-8/' \
+    "$TARGET/etc/locale.gen"
 sed -i \
     -e 's/^#ADD_EXTRA_GROUPS=0$/ADD_EXTRA_GROUPS=1/' \
     -e 's/^#EXTRA_GROUPS="users"$/EXTRA_GROUPS="audio video plugdev input dialout netdev bluetooth render users games i2c gpio spi"/' \
@@ -211,7 +220,7 @@ chmod 0700 /root/.ssh /home/lordos/.ssh
 chmod 0775 /var/lib/a20 /run/a20
 chown lordos:lordos /var/lib/a20 /run/a20
 chmod 0755 /a20-gadget-init.sh /usr/local/sbin/a20-gadget-init.sh
-locale-gen en_US.UTF-8 >/dev/null
+locale-gen en_US.UTF-8 zh_CN.UTF-8 >/dev/null
 systemctl enable a20-stated.service a20-gamepad.service a20-uinput.service
 systemctl enable a20-cpufreq-schedutil.service a20-zram.service
 systemctl enable a20-wifi-rebind.service
