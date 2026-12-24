@@ -874,7 +874,7 @@
     "script": "build/make-sdcard-image.sh",
     "image": "out/a20-armbian-lordos-es-6.18.66.img",
     "size_bytes": 17179869184,
-    "sha256": "7690b87cf0999bf082b1487164b8e3261d1d8f11188df1e6c2cb6f75b59250a9",
+    "sha256": "2c12d0fed843b6b8876d5bb39d969921c41a9d362e789becd7ab96525ac533d9",
     "root_uuid": "0384276f-e8fd-460b-b463-681300d87660",
     "boot_partition": {
       "size_mb": 512,
@@ -903,7 +903,7 @@
     },
     "hardware_boot_verified": false,
     "note": "Filesystem and image structure verified in WSL. On 2026-12-24 the old 64 GB dev card (serial 121220130416) was written via build/write-sdcard.sh with 5 test ROMs; new card not yet booted on A20; eMMC untouched.",
-    "superproject_commit": "e497baed0d8b1ea05c00beaa644c3ec697020aa2",
+    "superproject_commit": "6689df8d3a5f8e231086710cfc4b1dd8c95efece",
     "rootfs_source_mb": 6963,
     "sdcard_write_verified": {
       "date": "2026-12-24",
@@ -949,17 +949,17 @@
     "date": "2026-12-24",
     "report": "docs/repository/静态对比报告-20261224.md",
     "script": "tests/compare_board_static.py",
-    "image_build_commit": "e497bae",
+    "image_build_commit": "6689df8",
     "firmware_required_matches": 5,
     "systemd_enabled_missing": 0,
     "systemd_enabled_extra": 0,
     "module_vermagic_matches": 5,
-    "final_image_sha256": "7690b87cf0999bf082b1487164b8e3261d1d8f11188df1e6c2cb6f75b59250a9",
+    "final_image_sha256": "2c12d0fed843b6b8876d5bb39d969921c41a9d362e789becd7ab96525ac533d9",
     "fresh_boot_es_loaded_systems": 6,
     "fresh_boot_es_total_games": 6,
     "wifi_rebind_service": true
   },
   "known_issues": [
-    "Wi-Fi SDIO first-probe returns mmc0 error -84; a20-wifi-rebind.service finite re-probe workaround added and simulated unbind recovery passed; fresh-image cold-boot confirmation pending"
+    "Wi-Fi SDIO first-probe returns mmc0 error -84; a20-wifi-rebind.service waits 25s for boot probe then finite re-probes ffe03000.mmc; simulated unbind recovery passed; fresh-image cold-boot confirmation pending"
   ]
 }
