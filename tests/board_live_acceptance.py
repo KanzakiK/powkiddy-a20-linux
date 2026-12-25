@@ -172,6 +172,15 @@ def wait_ui(target: str, timeout: float = 90) -> dict:
 
 def scenario_ui() -> dict:
     started = time.monotonic()
+    for path in (
+        "/home/lordos/Desktop/a20-switch-es.desktop",
+        "/home/lordos/.local/share/applications/a20-switch-es.desktop",
+        "/opt/a20/es-de/resources/graphics/window_icon_256.png",
+    ):
+        require(
+            pathlib.Path(path).is_file(),
+            f"missing A20 ES switch resource: {path}",
+        )
     try:
         run_root(["a20-state", "ui-switch", "lordos"], timeout=10)
         lordos = wait_ui("lordos", timeout=90)
@@ -255,6 +264,34 @@ def assert_locale_files(locale: str) -> None:
             )
             is not None,
             f"ES-DE {key} mismatch",
+        )
+    es_systems = pathlib.Path(
+        "/home/lordos/ES-DE/custom_systems/es_systems.xml"
+    ).read_text(encoding="utf-8")
+    expected_systems = (
+        {
+            "cps1": "CPS1 街机",
+            "cps2": "CPS2 街机",
+            "mame": "MAME 街机",
+            "a20-switch": "A20 系统",
+        }
+        if zh
+        else {
+            "cps1": "CPS1 Arcade",
+            "cps2": "CPS2 Arcade",
+            "mame": "MAME Arcade",
+            "a20-switch": "A20 System",
+        }
+    )
+    for system, fullname in expected_systems.items():
+        require(
+            re.search(
+                rf"<name>{re.escape(system)}</name>\s*"
+                rf"<fullname>{re.escape(fullname)}</fullname>",
+                es_systems,
+            )
+            is not None,
+            f"ES-DE system fullname mismatch: {system}",
         )
     retroarch = pathlib.Path("/etc/a20-retroarch.cfg").read_text(
         encoding="utf-8"

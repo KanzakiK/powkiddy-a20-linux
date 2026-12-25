@@ -6,6 +6,7 @@ This makes libinput/SDL/browser Gamepad API recognize it as a real gamepad (not 
 Env A20_NO_GRAB=1 disables grab (for debug with web key test page)."""
 import json, math, os, queue, subprocess, time, socket, threading, signal
 from evdev import InputDevice, UInput, ecodes as e, AbsInfo
+from a20_gamepad_i18n import mouse_mode_message
 
 IIO = "/sys/bus/iio/devices/iio:device0"
 STICK_CENTER, STICK_SCALE, STICK_DEADZONE = 577, 180, 12
@@ -498,7 +499,7 @@ def close_mouse_devices_locked(reason):
     neutral_gamepad_locked()
     print(f"mouse_mode=off reason={reason}", flush=True)
     if reason == "start_long":
-        notify_toast("鼠标模式已关闭", "已恢复手柄模式")
+        notify_toast(*mouse_mode_message(False))
 
 def enter_mouse_mode():
     global mouse, mouse_kbd, mouse_mode, precision
@@ -525,7 +526,7 @@ def enter_mouse_mode():
         scroll_state.clear()
     time.sleep(0.08)
     print("mouse_mode=on frontend=lordos", flush=True)
-    notify_toast("鼠标模式已开启", "长按 START 退出 · X 精准移动 · LB/RB 滚动")
+    notify_toast(*mouse_mode_message(True))
 
 def exit_mouse_mode(reason):
     if not mouse_mode:

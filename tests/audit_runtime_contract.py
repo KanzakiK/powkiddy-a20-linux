@@ -484,6 +484,80 @@ def audit_report(
             ]
         )
 
+        for path, name in (
+            (
+                "/home/lordos/Desktop/a20-switch-es.desktop",
+                "desktop_icon",
+            ),
+            (
+                "/home/lordos/.local/share/applications/a20-switch-es.desktop",
+                "launcher_entry",
+            ),
+            (
+                "/opt/a20/es-de/resources/graphics/window_icon_256.png",
+                "es_icon",
+            ),
+        ):
+            candidate_checks.append(
+                _check(
+                    f"candidate.es_switch.{name}",
+                    "present",
+                    _file(report, path),
+                    _file_exists(report, path),
+                    category="candidate_contract",
+                )
+            )
+
+        a20_locale = _get(
+            report,
+            "language",
+            "a20_locale",
+            "A20_LOCALE",
+            default="zh-CN",
+        )
+        expected_names = {
+            "zh-CN": {
+                "cps1": "CPS1 街机",
+                "cps2": "CPS2 街机",
+                "mame": "MAME 街机",
+                "a20-switch": "A20 系统",
+            },
+            "en-US": {
+                "cps1": "CPS1 Arcade",
+                "cps2": "CPS2 Arcade",
+                "mame": "MAME Arcade",
+                "a20-switch": "A20 System",
+            },
+        }.get(str(a20_locale))
+        if expected_names is None:
+            candidate_checks.append(
+                _check(
+                    "candidate.es_system_names.locale",
+                    sorted(("zh-CN", "en-US")),
+                    a20_locale,
+                    False,
+                    category="candidate_contract",
+                )
+            )
+        else:
+            systems = _get(report, "es_de", "systems", default=[])
+            by_name = {
+                str(item.get("name")): item.get("fullname")
+                for item in (systems if isinstance(systems, list) else [])
+                if isinstance(item, dict)
+            }
+            for name, expected in expected_names.items():
+                actual = by_name.get(name)
+                candidate_checks.append(
+                    _check(
+                        f"candidate.es_system_names.{name}",
+                        expected,
+                        actual,
+                        actual == expected,
+                        category="candidate_contract",
+                    )
+                )
+
         failed_units = _get(
             report,
             "systemd",

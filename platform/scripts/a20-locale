@@ -40,6 +40,21 @@ PROFILES = {
     },
 }
 
+ES_SYSTEM_NAMES = {
+    "zh-CN": {
+        "cps1": "CPS1 街机",
+        "cps2": "CPS2 街机",
+        "mame": "MAME 街机",
+        "a20-switch": "A20 系统",
+    },
+    "en-US": {
+        "cps1": "CPS1 Arcade",
+        "cps2": "CPS2 Arcade",
+        "mame": "MAME Arcade",
+        "a20-switch": "A20 System",
+    },
+}
+
 
 def rooted(root: pathlib.Path, absolute_path: str) -> pathlib.Path:
     return root / absolute_path.lstrip("/")
@@ -181,6 +196,46 @@ def update_es_settings(
     atomic_write(path, "\n".join(output).rstrip("\n") + "\n", root=root)
 
 
+def update_es_systems(
+    path: pathlib.Path,
+    locale: str,
+    *,
+    root: pathlib.Path,
+) -> None:
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return
+    names = ES_SYSTEM_NAMES[locale]
+    current_name: str | None = None
+    output: list[str] = []
+    seen: set[str] = set()
+    name_pattern = re.compile(r"^(\s*)<name>([^<]+)</name>(\s*)$")
+    fullname_pattern = re.compile(r'^(\s*)<fullname>([^<]*)</fullname>(\s*)$')
+    for line in text.splitlines():
+        name_match = name_pattern.match(line)
+        if name_match:
+            current_name = name_match.group(2).strip()
+        elif current_name in names:
+            fullname_match = fullname_pattern.match(line)
+            if fullname_match:
+                line = (
+                    f"{fullname_match.group(1)}<fullname>{names[current_name]}"
+                    f"</fullname>{fullname_match.group(3)}"
+                )
+                seen.add(current_name)
+        output.append(line)
+    expected = set(names) & {
+        match.group(2).strip()
+        for match in (name_pattern.match(line) for line in text.splitlines())
+        if match
+    }
+    if seen != expected:
+        missing = ", ".join(sorted(expected - seen))
+        raise ValueError(f"ES-DE systems missing fullname: {missing}")
+    atomic_write(path, "\n".join(output).rstrip("\n") + "\n", root=root)
+
+
 def update_retroarch(
     path: pathlib.Path,
     profile: dict[str, str],
@@ -248,6 +303,11 @@ def apply_profile(root: pathlib.Path, code: str) -> None:
     update_es_settings(
         rooted(root, "/home/lordos/ES-DE/settings/es_settings.xml"),
         profile,
+        root=root,
+    )
+    update_es_systems(
+        rooted(root, "/home/lordos/ES-DE/custom_systems/es_systems.xml"),
+        code,
         root=root,
     )
     update_retroarch(

@@ -82,12 +82,55 @@ for path in \
     /usr/lib/systemd/system/serial-getty@.service.d/10-term.conf \
     /usr/lib/systemd/system/systemd-modules-load.service.d/10-timeout.conf \
     /home/lordos/.local/share/applications/a20-switch-es.desktop \
+    /home/lordos/Desktop/a20-switch-es.desktop \
     /home/lordos/.local/share/applications/a20-switch-language.desktop \
     /home/lordos/ES-DE/a20-switch/toggle-language.sh \
+    /home/lordos/.config/lordos/settings.json \
     "/home/lordos/.config/retroarch/autoconfig/Microsoft X-Box 360 pad.cfg"
 do
     check_file "$path"
 done
+
+for path in \
+    /home/lordos/Desktop/a20-switch-es.desktop \
+    /home/lordos/.local/share/applications/a20-switch-es.desktop
+do
+    grep -qx 'Exec=/usr/local/bin/a20-frontend-switch es' "$ROOTFS_DIR$path" || {
+        printf 'ES-DE switch entry has no frontend command: %s\n' "$path" >&2
+        exit 1
+    }
+    grep -qx 'Icon=/opt/a20/es-de/resources/graphics/window_icon_256.png' \
+        "$ROOTFS_DIR$path" || {
+        printf 'ES-DE switch entry has no ES icon: %s\n' "$path" >&2
+        exit 1
+    }
+done
+
+python3 - "$ROOTFS_DIR/home/lordos/.config/lordos/settings.json" <<'PY'
+import json
+import pathlib
+import sys
+
+settings = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+expected = {
+    "theme": "default",
+    "desktopChosen": True,
+    "firstStart": None,
+    "welcomeShown": True,
+}
+for key, value in expected.items():
+    if settings.get(key) != value:
+        raise SystemExit(
+            f"clean LordOS first-run default mismatch: "
+            f"{key}={settings.get(key)!r}, expected {value!r}"
+        )
+PY
+
+grep -q '<fullname>A20 系统</fullname>' \
+    "$ROOTFS_DIR/home/lordos/ES-DE/custom_systems/es_systems.xml" || {
+    printf 'default ES-DE A20 system name is not localized\n' >&2
+    exit 1
+}
 
 grep -qx 'LORD_GPU=1' "$ROOTFS_DIR/etc/environment" || {
     printf '/etc/environment missing LORD_GPU=1\n' >&2
@@ -417,6 +460,7 @@ for file in \
     /usr/local/sbin/a20-stated \
     /usr/local/bin/a20-state \
     /usr/local/sbin/a20-gamepad-std.py \
+    /usr/local/sbin/a20_gamepad_i18n.py \
     /usr/local/bin/a20-es-de \
     /usr/local/bin/a20-retroarch \
     /usr/local/bin/a20-locale-switch \

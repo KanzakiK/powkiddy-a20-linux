@@ -42,6 +42,9 @@ class A20LocaleTests(unittest.TestCase):
                 {
                     "schema": 11,
                     "theme": "default",
+                    "desktopChosen": True,
+                    "firstStart": None,
+                    "welcomeShown": True,
                     "language": "zh-Hans",
                     "languages": ["zh-Hans", "en"],
                     "loginLanguage": None,
@@ -72,6 +75,22 @@ class A20LocaleTests(unittest.TestCase):
                     "custom": 7,
                 }
             ),
+        )
+        write(
+            root / "home/lordos/ES-DE/custom_systems/es_systems.xml",
+            '<?xml version="1.0"?>\n'
+            "<systemList>\n"
+            "    <system>\n"
+            "        <name>cps1</name>\n"
+            "        <fullname>CPS1 街机</fullname>\n"
+            "        <path>/roms/games/download/CPS1</path>\n"
+            "    </system>\n"
+            "    <system>\n"
+            "        <name>a20-switch</name>\n"
+            "        <fullname>A20 系统</fullname>\n"
+            "        <path>/home/lordos/ES-DE/a20-switch</path>\n"
+            "    </system>\n"
+            "</systemList>\n",
         )
         return root
 
@@ -119,6 +138,9 @@ class A20LocaleTests(unittest.TestCase):
             self.assertEqual(lordos["loginLanguage"], "en")
             self.assertEqual(lordos["languages"], ["en", "zh-Hans"])
             self.assertEqual(lordos["theme"], "default")
+            self.assertIs(lordos["desktopChosen"], True)
+            self.assertIsNone(lordos["firstStart"])
+            self.assertIs(lordos["welcomeShown"], True)
 
             retroarch = (root / "etc/a20-retroarch.cfg").read_text(
                 encoding="utf-8"
@@ -141,6 +163,12 @@ class A20LocaleTests(unittest.TestCase):
                 '<string name="ScraperLanguage" value="en" />',
                 es_settings,
             )
+            es_systems = (
+                root / "home/lordos/ES-DE/custom_systems/es_systems.xml"
+            ).read_text(encoding="utf-8")
+            self.assertIn("<fullname>CPS1 Arcade</fullname>", es_systems)
+            self.assertIn("<fullname>A20 System</fullname>", es_systems)
+            self.assertNotIn("A20 系统", es_systems)
 
             wiliwili = json.loads(
                 (
@@ -164,6 +192,16 @@ class A20LocaleTests(unittest.TestCase):
             )
             self.assertEqual(lordos["language"], "zh-Hans")
             self.assertEqual(lordos["languages"], ["zh-Hans", "en"])
+            self.assertEqual(lordos["theme"], "default")
+            self.assertIs(lordos["desktopChosen"], True)
+            self.assertIsNone(lordos["firstStart"])
+            self.assertIs(lordos["welcomeShown"], True)
+            es_systems = (
+                root / "home/lordos/ES-DE/custom_systems/es_systems.xml"
+            ).read_text(encoding="utf-8")
+            self.assertIn("<fullname>CPS1 街机</fullname>", es_systems)
+            self.assertIn("<fullname>A20 系统</fullname>", es_systems)
+            self.assertNotIn("A20 System", es_systems)
 
     def test_invalid_locale_is_rejected_without_writes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

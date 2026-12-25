@@ -66,6 +66,9 @@ FILE_PATHS = (
     "/etc/locale.conf",
     "/etc/default/locale",
     "/home/lordos/.config/lordos/settings.json",
+    "/home/lordos/Desktop/a20-switch-es.desktop",
+    "/home/lordos/.local/share/applications/a20-switch-es.desktop",
+    "/opt/a20/es-de/resources/graphics/window_icon_256.png",
     "/home/lordos/.config/wiliwili/wiliwili_config.json",
     "/usr/share/libretro/assets",
     "/usr/share/libretro/assets/rgui",
@@ -399,8 +402,13 @@ def parse_es_systems(raw_path: str) -> list[dict[str, object]]:
                         "command": text,
                     }
                 )
-        if commands:
-            systems.append({"name": name, "commands": commands})
+        systems.append(
+            {
+                "name": name,
+                "fullname": system.findtext("fullname") or name,
+                "commands": commands,
+            }
+        )
     return systems
 
 
@@ -833,6 +841,7 @@ def main() -> int:
         },
         "processes": selected_processes(),
         "language": {
+            "a20_locale": parse_key_value_file("/etc/a20-locale.conf"),
             "effective_process_locale": run(["locale"]).splitlines(),
             "available_locales": run(["locale", "-a"]).splitlines(),
             "etc_locale_conf": parse_key_value_file("/etc/locale.conf"),

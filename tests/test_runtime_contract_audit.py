@@ -116,6 +116,13 @@ def valid_report() -> dict:
                 "exists": True
             },
             "/etc/a20-locale.conf": {"exists": True},
+            "/home/lordos/Desktop/a20-switch-es.desktop": {"exists": True},
+            "/home/lordos/.local/share/applications/a20-switch-es.desktop": {
+                "exists": True
+            },
+            "/opt/a20/es-de/resources/graphics/window_icon_256.png": {
+                "exists": True
+            },
             "/home/lordos": {
                 "exists": True,
                 "kind": "directory",
@@ -159,14 +166,35 @@ def valid_report() -> dict:
             "find_rules": {"entries": ["retroarch"]},
             "systems": [
                 {
+                    "name": "cps1",
+                    "fullname": "CPS1 街机",
+                    "commands": [],
+                },
+                {
+                    "name": "cps2",
+                    "fullname": "CPS2 街机",
+                    "commands": [],
+                },
+                {
+                    "name": "mame",
+                    "fullname": "MAME 街机",
+                    "commands": [],
+                },
+                {
                     "name": "gba",
+                    "fullname": "Nintendo Game Boy Advance",
                     "commands": [
                         {
                             "label": "mgba",
                             "command": "%EMULATOR_RETROARCH% %ROM%",
                         }
                     ],
-                }
+                },
+                {
+                    "name": "a20-switch",
+                    "fullname": "A20 系统",
+                    "commands": [],
+                },
             ],
             "settings": {"ApplicationLanguage": "zh_CN"},
         },
@@ -177,6 +205,7 @@ def valid_report() -> dict:
             ),
         },
         "language": {
+            "a20_locale": {"A20_LOCALE": "zh-CN"},
             "available_locales": ["en_US.utf8", "zh_CN.utf8"],
             "effective_process_locale": ["LANG=en_US.UTF-8"],
             "lordos": {"language": "zh-Hans"},
@@ -258,11 +287,28 @@ class RuntimeContractAuditTests(unittest.TestCase):
         ] = "0"
         report["language"]["lordos"]["language"] = "en"
         report["es_de"]["settings"]["ApplicationLanguage"] = "en_US"
+        report["language"]["a20_locale"]["A20_LOCALE"] = "en-US"
+        by_name = {
+            item["name"]: item for item in report["es_de"]["systems"]
+        }
+        by_name["cps1"]["fullname"] = "CPS1 Arcade"
+        by_name["cps2"]["fullname"] = "CPS2 Arcade"
+        by_name["mame"]["fullname"] = "MAME Arcade"
+        by_name["a20-switch"]["fullname"] = "A20 System"
         audit = audit_report(report, mode="candidate")
         self.assertEqual(audit["status"], "pass", audit["violations"])
         self.assertEqual(
             audit["user_state"]["ui_language"]["lordos"]["language"], "en"
         )
+
+    def test_candidate_rejects_unlocalized_es_system_names(self) -> None:
+        report = valid_report()
+        report["language"]["a20_locale"]["A20_LOCALE"] = "en-US"
+        audit = audit_report(report, mode="candidate")
+        self.assertEqual(audit["status"], "fail")
+        names = {item["name"] for item in audit["violations"]}
+        self.assertIn("candidate.es_system_names.a20-switch", names)
+        self.assertIn("candidate.es_system_names.cps1", names)
 
     def test_candidate_rejects_present_development_residue(self) -> None:
         report = valid_report()
