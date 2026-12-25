@@ -2,5 +2,14 @@
   "theme": "default",
   "desktopChosen": true,
   "firstStart": null,
-  "welcomeShown": true
+  "welcomeShown": true,
+  "power": {
+    "offAC": 0,
+    "offBattery": 0,
+    "lockDelay": -1,
+    "sleepAC": 0,
+    "sleepBattery": 0,
+    "lowBattery": true,
+    "menuPercent": true
+  }
 }

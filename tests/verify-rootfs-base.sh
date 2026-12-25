@@ -124,6 +124,20 @@ for key, value in expected.items():
             f"clean LordOS first-run default mismatch: "
             f"{key}={settings.get(key)!r}, expected {value!r}"
         )
+expected_power = {
+    "offAC": 0,
+    "offBattery": 0,
+    "lockDelay": -1,
+    "sleepAC": 0,
+    "sleepBattery": 0,
+    "lowBattery": True,
+    "menuPercent": True,
+}
+if settings.get("power") != expected_power:
+    raise SystemExit(
+        f"clean LordOS idle/lock settings mismatch: "
+        f"{settings.get('power')!r}"
+    )
 PY
 
 grep -q '<fullname>A20 系统</fullname>' \
@@ -461,6 +475,7 @@ for file in \
     /usr/local/bin/a20-state \
     /usr/local/sbin/a20-gamepad-std.py \
     /usr/local/sbin/a20_gamepad_i18n.py \
+    /usr/local/sbin/a20_gamepad_policy.py \
     /usr/local/bin/a20-es-de \
     /usr/local/bin/a20-retroarch \
     /usr/local/bin/a20-locale-switch \

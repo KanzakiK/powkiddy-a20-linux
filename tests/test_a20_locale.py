@@ -45,6 +45,15 @@ class A20LocaleTests(unittest.TestCase):
                     "desktopChosen": True,
                     "firstStart": None,
                     "welcomeShown": True,
+                    "power": {
+                        "offAC": 0,
+                        "offBattery": 0,
+                        "lockDelay": -1,
+                        "sleepAC": 0,
+                        "sleepBattery": 0,
+                        "lowBattery": True,
+                        "menuPercent": True,
+                    },
                     "language": "zh-Hans",
                     "languages": ["zh-Hans", "en"],
                     "loginLanguage": None,
@@ -141,6 +150,11 @@ class A20LocaleTests(unittest.TestCase):
             self.assertIs(lordos["desktopChosen"], True)
             self.assertIsNone(lordos["firstStart"])
             self.assertIs(lordos["welcomeShown"], True)
+            self.assertEqual(lordos["power"]["offAC"], 0)
+            self.assertEqual(lordos["power"]["offBattery"], 0)
+            self.assertEqual(lordos["power"]["lockDelay"], -1)
+            self.assertEqual(lordos["power"]["sleepAC"], 0)
+            self.assertEqual(lordos["power"]["sleepBattery"], 0)
 
             retroarch = (root / "etc/a20-retroarch.cfg").read_text(
                 encoding="utf-8"
@@ -196,6 +210,8 @@ class A20LocaleTests(unittest.TestCase):
             self.assertIs(lordos["desktopChosen"], True)
             self.assertIsNone(lordos["firstStart"])
             self.assertIs(lordos["welcomeShown"], True)
+            self.assertEqual(lordos["power"]["lockDelay"], -1)
+            self.assertEqual(lordos["power"]["offBattery"], 0)
             es_systems = (
                 root / "home/lordos/ES-DE/custom_systems/es_systems.xml"
             ).read_text(encoding="utf-8")

@@ -104,7 +104,8 @@ if [ "$DEEP" = "--deep" ]; then
         ./home/lordos/Desktop/a20-switch-es.desktop \
         ./home/lordos/.local/share/applications/a20-switch-es.desktop \
         ./home/lordos/ES-DE/custom_systems/es_systems.xml \
-        ./usr/local/sbin/a20_gamepad_i18n.py
+        ./usr/local/sbin/a20_gamepad_i18n.py \
+        ./usr/local/sbin/a20_gamepad_policy.py
     python3 - "$ui_check/home/lordos/.config/lordos/settings.json" <<'PY'
 import json
 import pathlib
@@ -122,6 +123,19 @@ for key, value in expected.items():
         raise SystemExit(
             f"release LordOS first-run default mismatch: {key}={settings.get(key)!r}"
         )
+expected_power = {
+    "offAC": 0,
+    "offBattery": 0,
+    "lockDelay": -1,
+    "sleepAC": 0,
+    "sleepBattery": 0,
+    "lowBattery": True,
+    "menuPercent": True,
+}
+if settings.get("power") != expected_power:
+    raise SystemExit(
+        f"release LordOS idle/lock settings mismatch: {settings.get('power')!r}"
+    )
 PY
     for desktop in \
         "$ui_check/home/lordos/Desktop/a20-switch-es.desktop" \
@@ -141,6 +155,8 @@ PY
     done
     [ -x "$ui_check/usr/local/sbin/a20_gamepad_i18n.py" ] ||
         die "release gamepad notification localization module is missing"
+    [ -x "$ui_check/usr/local/sbin/a20_gamepad_policy.py" ] ||
+        die "release gamepad power/mouse policy module is missing"
 fi
 
 printf 'release bundle verification passed: %s\n' "$ARCHIVE"

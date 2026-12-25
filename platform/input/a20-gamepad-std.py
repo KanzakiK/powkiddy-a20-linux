@@ -7,6 +7,12 @@ Env A20_NO_GRAB=1 disables grab (for debug with web key test page)."""
 import json, math, os, queue, subprocess, time, socket, threading, signal
 from evdev import InputDevice, UInput, ecodes as e, AbsInfo
 from a20_gamepad_i18n import mouse_mode_message
+from a20_gamepad_policy import (
+    mouse_context_allowed,
+    power_long_action,
+    power_short_action,
+    toast_context_allowed,
+)
 
 IIO = "/sys/bus/iio/devices/iio:device0"
 STICK_CENTER, STICK_SCALE, STICK_DEADZONE = 577, 180, 12
@@ -210,6 +216,17 @@ def read_power_state():
         return None, 0.0
 
 
+def runtime_context():
+    documents = []
+    for path in (UI_STATE, VIDEO_STATE, POWER_STATE):
+        try:
+            with open(path, encoding="utf-8") as stream:
+                documents.append(json.load(stream))
+        except (OSError, ValueError):
+            documents.append({})
+    return tuple(documents)
+
+
 def power_blocked():
     return (not power_supervisor_lost) and (
         power_menu_open or power_screen_off
@@ -239,8 +256,10 @@ def nudge_pointer():
         pointer.write(e.EV_REL, e.REL_Y, 0)
         pointer.syn()
         print("power_pointer_nudge=1", flush=True)
+        return True
     except Exception as exc:
         print(f"power_pointer_nudge_failed error={exc}", flush=True)
+        return False
     finally:
         if pointer is not None:
             try:
@@ -329,6 +348,9 @@ def power_hold_tick():
         return
     if time.monotonic() - power_down_at >= POWER_LONG_S:
         power_long_fired = True
+        ui, video, power = runtime_context()
+        if power_long_action(ui, video, power) == "wake_lordos_then_menu":
+            nudge_pointer()
         power_send("power-long")
         print("power_gesture=long", flush=True)
 
@@ -354,7 +376,12 @@ def power_key_event(code, val, event_ts):
     power_down_at = None
     power_long_fired = False
     if not long_fired and duration < POWER_LONG_S:
-        power_send("power-short")
+        ui, video, power = runtime_context()
+        if power_short_action(ui, video, power) == "wake_lordos":
+            nudge_pointer()
+            print("power_gesture=short_wake_lordos", flush=True)
+        else:
+            power_send("power-short")
         print(
             f"power_gesture=short duration_ms={int(duration * 1000)}",
             flush=True,
@@ -414,23 +441,18 @@ def menu_repeat_tick():
 def mouse_context_ok():
     if power_menu_open or power_screen_off:
         return False
-    try:
-        with open(UI_STATE, encoding="utf-8") as stream:
-            ui = json.load(stream)
-        with open(VIDEO_STATE, encoding="utf-8") as stream:
-            video = json.load(stream)
-        return (
-            ui.get("state") == "ACTIVE"
-            and ui.get("frontend") == "lordos"
-            and bool(ui.get("logged_in"))
-            and not bool(ui.get("greeter_running"))
-            and bool(video.get("desktop_ready"))
-        )
-    except (OSError, ValueError):
+    ui, video, power = runtime_context()
+    return mouse_context_allowed(ui, video, power)
+
+
+def toast_context_ok():
+    if power_menu_open or power_screen_off:
         return False
+    ui, video, power = runtime_context()
+    return toast_context_allowed(ui, video, power)
 
 def notify_toast(summary, body):
-    if not mouse_context_ok():
+    if not toast_context_ok():
         return
     args = [
         "/usr/sbin/runuser", "-u", "lordos", "--",
