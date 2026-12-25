@@ -354,6 +354,11 @@ done
     exit 1
 }
 check_file /usr/share/pipewire/pipewire.conf.d/lordos-voice.conf.a20-disabled
+if find "$ROOTFS_DIR/var/lib/a20" "$ROOTFS_DIR/run/a20" \
+    -type f -print -quit 2>/dev/null | grep -q .; then
+    printf 'runtime desired state leaked into the clean rootfs\n' >&2
+    exit 1
+fi
 
 lordos_state=$(chroot "$ROOTFS_DIR" systemctl is-enabled lordos.service \
     2>/dev/null || true)
