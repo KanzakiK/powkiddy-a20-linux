@@ -431,6 +431,7 @@ def _is_doc(path: str) -> bool:
     return (
         _under(path, "docs")
         or path == "AGENTS.md"
+        or path == ".gitignore"
         or path.endswith(".md")
     )
 

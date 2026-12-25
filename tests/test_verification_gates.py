@@ -31,6 +31,13 @@ class VerificationGateTests(unittest.TestCase):
         self.assertFalse(plan["full_build_required"])
         self.assertNotIn("build-all.sh", command_text(plan))
 
+    def test_gitignore_change_is_docs_only(self) -> None:
+        plan = verify_change.plan_for_paths([".gitignore"])
+        self.assertEqual(plan["status"], "ok")
+        self.assertIn("docs", gate_ids(plan))
+        self.assertFalse(plan["full_build_required"])
+        self.assertNotIn("build-all.sh", command_text(plan))
+
     def test_flycast_change_only_builds_flycast_closure(self) -> None:
         plan = verify_change.plan_for_paths(["components/flycast/src/foo.cpp"])
         self.assertIn("component:flycast", gate_ids(plan))

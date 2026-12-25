@@ -15,6 +15,8 @@
 /docs/*
 !/docs/repository/
 !/docs/repository/**
+!/docs/manual/
+!/docs/manual/**
 
 # Generated output and large artifacts never enter ordinary Git.
 /out/

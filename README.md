@@ -2,12 +2,46 @@
 
 [English](#english) | [中文](#中文)
 
+![ES-DE running on a Powkiddy A20 over HDMI](docs/manual/assets/images/es-de-overview.png)
+
+*ES-DE on a real Powkiddy A20, captured from the HDMI output.*
+
 ## English
 
 Reproducible Linux integration for the Powkiddy A20 (Amlogic S905D3/SM1,
 2 GB RAM). Starting with the original Android installation and a blank TF card,
 it rebuilds a bootable mainline U-Boot, Linux, Armbian/Debian, LordOS,
 ES-DE/Cage, RetroArch/Wiliwili, emulator cores, and the A20 board integration.
+
+### User Manual
+
+The public user manual is split into short bilingual chapters:
+
+- [English manual](docs/manual/en/README.md)
+- [中文使用手册](docs/manual/zh-CN/README.md)
+
+It covers installation and first boot, the hardware support matrix, LordOS and
+ES-DE, default credentials, the standard gamepad and virtual mouse, power
+controls, language switching, adding games, emulator cores and BIOS files,
+unified Pegasus/ES-DE ROM metadata, maintenance, diagnostics, and a complete
+inventory of the project tools.
+
+### Quick Reference
+
+| Item | Default |
+|---|---|
+| Account | `lordos` / `1234`; root password locked |
+| Frontends | ES-DE under Cage; LordOS 0.8.10 Flow as the desktop |
+| Languages | `zh-CN` / `en-US` through one supervisor-controlled switch |
+| ROM root | `/roms/games/download` |
+| Default core set | 13 libretro cores; Flycast, Mupen64Plus-Next, PPSSPP, and RetroArch are rebuilt |
+| Virtual mouse | Hold `START` for about 1 second in LordOS |
+| Power menu | Hold the power button for about 1.2 seconds |
+| USB NCM | `192.168.42.1` |
+
+![LordOS Flow desktop](docs/manual/assets/images/lordos-flow.en-US.jpg)
+
+*LordOS Flow desktop, with the Switch to ES-DE and WiliWili shortcuts.*
 
 ### What It Provides
 
@@ -24,6 +58,9 @@ ES-DE/Cage, RetroArch/Wiliwili, emulator cores, and the A20 board integration.
 - An Android-side utility to prepare the original eMMC boot environment and
   install the `/vendor` boot guard without replacing BL2/BL31 or unrelated
   Android partitions.
+- A clean, documented boundary between the runtime image and development-only
+  helpers: MusicBox, YesPlayMusic, and the full Windows Android toolkit are
+  not bundled as default applications.
 
 ### Install Without Compiling
 
@@ -55,8 +92,9 @@ language selection, expansion, and recovery.
   separate public `KanzakiK/a20-*` repositories pinned directly by commit.
 - `configs/`, `manifests/`, `inventory/`: kernel/DTS/rootfs configuration,
   upstream locks, and the component ledger.
-- `tests/`, `docs/repository/`: offline checks, reversible live acceptance,
-  static comparisons, reconstruction instructions, and validation records.
+- `tests/`, `docs/repository/`, `docs/manual/`: offline checks, reversible
+  live acceptance, static comparisons, reconstruction instructions, validation
+  records, and the bilingual user manual with a Pegasus/ES-DE metadata helper.
 - `release/`, `LICENSES/`: distributor script, documentation, and license
   texts/scope.
 
@@ -88,6 +126,7 @@ complete cross-compilation, assembly, verification, and card-writing procedure.
 
 ### Verification
 
+- [User manual and tool inventory](docs/manual/en/README.md)
 - [Build and reconstruction status](docs/repository/建仓状态-20261223.md)
 - [Complete reconstruction guide](docs/repository/完整重建流程.md)
 - [Static comparison and runtime evidence](docs/repository/静态对比报告-20261224.md)
@@ -109,6 +148,34 @@ license text and public source changes. See [LICENSES/README.md](LICENSES/README
 Linux、Armbian/Debian、LordOS、ES-DE/Cage、RetroArch/Wiliwili、模拟器核心与
 A20 板级适配。
 
+### 使用手册
+
+公开使用手册按主题拆成中英文分章文档：
+
+- [中文使用手册](docs/manual/zh-CN/README.md)
+- [English manual](docs/manual/en/README.md)
+
+内容包括安装与首次启动、硬件适配矩阵、LordOS/ES-DE、默认密码、手柄与虚拟鼠标、
+电源键、语言切换、游戏添加、模拟器核心与 BIOS、Pegasus 到 ES-DE 的统一 ROM
+元数据流程、维护诊断，以及项目功能与工具完整盘点。
+
+### 快速信息
+
+| 项目 | 默认值 |
+|---|---|
+| 系统账号 | `lordos` / `1234`；root 密码锁定 |
+| 前端 | Cage 下 ES-DE；LordOS 0.8.10 Flow 第二桌面 |
+| 语言 | 由 supervisor 统一切换 `zh-CN` / `en-US` |
+| ROM 根目录 | `/roms/games/download` |
+| 默认核心集 | 13 个 libretro 核心；Flycast、Mupen64Plus-Next、PPSSPP、RetroArch 重新构建 |
+| 虚拟鼠标 | LordOS 中长按 `START` 约 1 秒 |
+| 电源菜单 | 长按电源键约 1.2 秒 |
+| USB NCM | `192.168.42.1` |
+
+![LordOS Flow 桌面](docs/manual/assets/images/lordos-flow.zh-CN.jpg)
+
+*LordOS Flow 桌面，左侧保留切换到 ES-DE 与 WiliWili 的入口。*
+
 ### 当前覆盖
 
 - 主线 U-Boot v13：A20 启动菜单、输入和 AXP209 适配。
@@ -121,6 +188,8 @@ A20 板级适配。
 - 可复现的 U-Boot、内核、rootfs、Release 运行包和 TF 卡安装工具。
 - 原厂 Android 侧 eMMC 启动环境工具与 `/vendor` 启动保护守卫；不覆盖
   BL2/BL31 和无关 Android 分区。
+- 清晰区分运行镜像与开发备用工具：MusicBox、YesPlayMusic 和完整 Windows
+  Android 工具箱不作为默认应用打进干净镜像。
 
 ### 无需编译直接安装
 
@@ -147,7 +216,8 @@ Android 引导准备、安装、首次登录、语言选择、扩容和恢复步
 - `components/`：固定提交的子模块。9 个被修改的上游项目各自保存在公开的
   `KanzakiK/a20-*` 仓库中，总仓库按提交直接锁定。
 - `configs/`、`manifests/`、`inventory/`：内核、DTS、rootfs 配置、上游锁定和组件账本。
-- `tests/`、`docs/repository/`：离线测试、可恢复实机验收、静态对比、重建说明和验证记录。
+- `tests/`、`docs/repository/`、`docs/manual/`：离线测试、可恢复实机验收、
+  静态对比、重建说明、验证记录，以及带 Pegasus/ES-DE 元数据工具的中英文使用手册。
 - `release/`、`LICENSES/`：安装脚本文档、许可证文本与适用范围。
 
 ### 从源码构建
@@ -177,6 +247,7 @@ sudo env A20_BUILD_ROOT="$HOME/.cache/a20-build" \
 
 ### 验证资料
 
+- [使用手册与工具盘点](docs/manual/zh-CN/README.md)
 - [建仓与重建状态](docs/repository/建仓状态-20261223.md)
 - [完整重建流程](docs/repository/完整重建流程.md)
 - [静态对比与运行证据](docs/repository/静态对比报告-20261224.md)
