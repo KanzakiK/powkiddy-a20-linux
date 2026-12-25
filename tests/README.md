@@ -24,7 +24,8 @@
 - 发布包强制第三方许可证文本检查（`test_release_licenses.py`）
 - 公开分发暴露面扫描（`audit_public_exposure.py`）
 - 改动路径到增量构建/验证闭包的映射检查（`test_verification_gates.py`）
-- 发布包在 15 GiB/64 GiB 稀疏 loop 上的默认凭据、布局和扩容检查
+- 发布包在 15 GiB 稀疏 loop 上的实际安装、默认凭据、swapfile 与布局检查，
+  以及 64 GiB 布局选择检查
   （`verify-release-install-loop.sh`，需要 root 与 loop 设备）
 
 热重启、冷启动、显示和音频验收继续在实体 A20 上按项目启动门禁执行。
