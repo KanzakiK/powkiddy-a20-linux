@@ -91,6 +91,51 @@ if [ "$DEEP" = "--deep" ]; then
     if grep -E '^\./(root/\.ssh/authorized_keys|home/lordos/\.ssh/authorized_keys|etc/ssh/ssh_host_|etc/machine-id|var/lib/dbus/machine-id|home/lordos/\.cache)' "$list" >/dev/null; then
         die "rootfs archive contains unsanitized credentials or machine state"
     fi
+
+    ui_check="$tmp/ui-check"
+    mkdir -p "$ui_check"
+    tar -I zstd -xf "$bundle/rootfs.tar.zst" -C "$ui_check" \
+        ./home/lordos/.config/lordos/settings.json \
+        ./home/lordos/Desktop/a20-switch-es.desktop \
+        ./home/lordos/.local/share/applications/a20-switch-es.desktop \
+        ./home/lordos/ES-DE/custom_systems/es_systems.xml \
+        ./usr/local/sbin/a20_gamepad_i18n.py
+    python3 - "$ui_check/home/lordos/.config/lordos/settings.json" <<'PY'
+import json
+import pathlib
+import sys
+
+settings = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+expected = {
+    "theme": "default",
+    "desktopChosen": True,
+    "firstStart": None,
+    "welcomeShown": True,
+}
+for key, value in expected.items():
+    if settings.get(key) != value:
+        raise SystemExit(
+            f"release LordOS first-run default mismatch: {key}={settings.get(key)!r}"
+        )
+PY
+    for desktop in \
+        "$ui_check/home/lordos/Desktop/a20-switch-es.desktop" \
+        "$ui_check/home/lordos/.local/share/applications/a20-switch-es.desktop"
+    do
+        grep -qx 'Exec=/usr/local/bin/a20-frontend-switch es' "$desktop" ||
+            die "release ES-DE switch command is missing"
+        grep -qx 'Icon=/opt/a20/es-de/resources/graphics/window_icon_256.png' \
+            "$desktop" ||
+            die "release ES-DE switch icon is missing"
+    done
+    for system in a20-switch cps1 cps2 mame; do
+        grep -A1 "<name>$system</name>" \
+            "$ui_check/home/lordos/ES-DE/custom_systems/es_systems.xml" |
+            grep -q '<fullname>' ||
+            die "release ES-DE system is missing: $system"
+    done
+    [ -x "$ui_check/usr/local/sbin/a20_gamepad_i18n.py" ] ||
+        die "release gamepad notification localization module is missing"
 fi
 
 printf 'release bundle verification passed: %s\n' "$ARCHIVE"
