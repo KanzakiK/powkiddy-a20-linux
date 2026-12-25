@@ -67,7 +67,8 @@ case "$STAGE_PARENT" in
 esac
 mkdir -p "$BUNDLE/boot" "$BUNDLE/out/u-boot" \
     "$BUNDLE/platform/android-boot" "$BUNDLE/metadata/components" \
-    "$BUNDLE/metadata/modules" "$BUNDLE/metadata/licenses/third-party" \
+    "$BUNDLE/metadata/modules" "$BUNDLE/metadata/licenses/components" \
+    "$BUNDLE/metadata/licenses/third-party" \
     "$RELEASE_ROOT"
 
 SANITIZED_ROOTFS="$STAGE_PARENT/.rootfs-sanitized"
@@ -127,6 +128,32 @@ cp "$REPO_ROOT"/manifests/modules/*.toml \
     "$BUNDLE/metadata/modules/"
 cp "$REPO_ROOT"/LICENSES/third-party/* \
     "$BUNDLE/metadata/licenses/third-party/"
+install -m 0644 "$REPO_ROOT/LICENSE" \
+    "$BUNDLE/metadata/licenses/A20-MIT.txt"
+install -m 0644 "$REPO_ROOT/LICENSES/README.md" \
+    "$BUNDLE/metadata/licenses/README.md"
+install -m 0644 "$REPO_ROOT/components/linux/COPYING" \
+    "$BUNDLE/metadata/licenses/components/linux-COPYING.txt"
+install -m 0644 "$REPO_ROOT/components/linux/LICENSES/preferred/GPL-2.0" \
+    "$BUNDLE/metadata/licenses/components/linux-GPL-2.0.txt"
+install -m 0644 "$REPO_ROOT/components/u-boot/Licenses/gpl-2.0.txt" \
+    "$BUNDLE/metadata/licenses/components/u-boot-GPL-2.0.txt"
+for item in \
+    meson-sm1-codecs:components/meson-sm1-codecs/LICENSE \
+    lordos:components/lordos/LICENSE \
+    cage:components/cage/LICENSE \
+    es-de:components/es-de/LICENSE \
+    flycast:components/flycast/LICENSE \
+    mupen64plus-next:components/mupen64plus-next/LICENSE \
+    retroarch:components/retroarch/COPYING \
+    wiliwili:components/wiliwili/LICENSE \
+    ppsspp:components/ppsspp/LICENSE.TXT
+do
+    name=${item%%:*}
+    source=${item#*:}
+    install -m 0644 "$REPO_ROOT/$source" \
+        "$BUNDLE/metadata/licenses/components/$name.txt"
+done
 python3 - "$REPO_ROOT" "$BUNDLE/metadata/COMPONENTS.txt" <<'PY'
 import pathlib
 import sys

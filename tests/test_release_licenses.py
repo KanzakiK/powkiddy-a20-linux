@@ -17,6 +17,15 @@ FBNEO_SHA256 = (
 
 
 class ReleaseLicenseTests(unittest.TestCase):
+    def test_root_mit_license_covers_only_a20_original_work(self) -> None:
+        text = (REPO_ROOT / "LICENSE").read_text(encoding="utf-8")
+        self.assertIn("MIT License", text)
+        self.assertIn("KanzakiK and Powkiddy A20 Linux contributors", text)
+        scope = (REPO_ROOT / "LICENSES/README.md").read_text(encoding="utf-8")
+        self.assertIn("FBNeo", scope)
+        self.assertIn("GPL-2.0-only", scope)
+        self.assertIn("不覆盖", scope)
+
     def test_fbneo_full_license_is_present_and_verbatim(self) -> None:
         data = FBNEO_LICENSE.read_bytes()
         self.assertEqual(hashlib.sha256(data).hexdigest(), FBNEO_SHA256)

@@ -39,12 +39,17 @@ for file in \
     platform/android-boot/provision-a20-android.py \
     platform/android-boot/a20-env-guard.sh \
     metadata/COMPONENTS.txt metadata/upstream-lock.tsv \
+    metadata/licenses/A20-MIT.txt metadata/licenses/README.md \
+    metadata/licenses/components/linux-GPL-2.0.txt \
+    metadata/licenses/components/retroarch.txt \
     metadata/licenses/third-party/FBNeo-LICENSE.txt
 do
     [ -f "$bundle/$file" ] || die "missing bundle file: $file"
 done
 [ -s "$bundle/metadata/licenses/third-party/FBNeo-LICENSE.txt" ] ||
     die "missing full FBNeo license text"
+[ -s "$bundle/metadata/licenses/A20-MIT.txt" ] ||
+    die "missing A20 MIT license text"
 [ -x "$bundle/install-a20-tf.sh" ] ||
     die "installer is not executable"
 

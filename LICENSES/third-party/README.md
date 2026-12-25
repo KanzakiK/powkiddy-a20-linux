@@ -11,6 +11,8 @@ distributed in the A20 runtime bundle.
   to be published, and prohibits selling, renting, profiting from, or
   soliciting donations for projects using FBNeo.
 
-Other upstream submodules retain their own license files. The project-wide
-license for A20-original userspace, scripts, and documentation remains
-undecided and must be chosen before making the repository public.
+Other upstream submodules retain their own license files. A20-original
+scripts, platform userspace, build and test tooling, and documentation are
+licensed under the root MIT `LICENSE`; files carrying another upstream or
+third-party license are excluded from that MIT grant. The FB Neo license
+remains separate and controls any distribution that includes FB Neo.
